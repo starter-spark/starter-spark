@@ -1,4 +1,4 @@
-export { HeroSection } from './Hero'
+export { HeroFilm } from './HeroFilm'
 export { HeroWrapper } from './HeroWrapper'
 export { DifferentiatorsSection } from './Differentiators'
 export { DifferentiatorsWrapper } from './DifferentiatorsWrapper'
