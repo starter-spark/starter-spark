@@ -185,9 +185,9 @@ export async function POST(request: Request) {
         currency: 'usd',
         product_data: {
           name: item.color ? `${item.name} (${item.color})` : item.name,
-          metadata: item.color
+          metadata: (item.color
             ? { slug: item.slug, color: item.color }
-            : { slug: item.slug },
+            : { slug: item.slug }) as Record<string, string>,
         },
         unit_amount: item.priceCents,
       },
