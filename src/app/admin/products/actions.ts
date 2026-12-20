@@ -9,6 +9,12 @@ import {
   FILAMENT_COLORS_KEY,
   sanitizeFilamentColors,
 } from '@/lib/filament-colors'
+import {
+  INCLUDED_ITEMS_KEY,
+  LEARNING_OUTCOMES_KEY,
+  sanitizeIncludedItems,
+  sanitizeLearningOutcomes,
+} from '@/lib/kit-contents'
 
 type ProductTagType = Database['public']['Enums']['product_tag_type']
 
@@ -50,6 +56,16 @@ function cleanSpecs(specs: Record<string, unknown> | null): Json | null {
     } else {
       delete cleaned[FILAMENT_COLORS_KEY]
     }
+  }
+  if (INCLUDED_ITEMS_KEY in cleaned) {
+    const items = sanitizeIncludedItems(cleaned[INCLUDED_ITEMS_KEY])
+    if (items.length > 0) cleaned[INCLUDED_ITEMS_KEY] = items
+    else delete cleaned[INCLUDED_ITEMS_KEY]
+  }
+  if (LEARNING_OUTCOMES_KEY in cleaned) {
+    const outcomes = sanitizeLearningOutcomes(cleaned[LEARNING_OUTCOMES_KEY])
+    if (outcomes.length > 0) cleaned[LEARNING_OUTCOMES_KEY] = outcomes
+    else delete cleaned[LEARNING_OUTCOMES_KEY]
   }
   return Object.keys(cleaned).length > 0 ? (cleaned as Json) : null
 }

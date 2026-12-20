@@ -24,6 +24,13 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Separator } from '@/components/ui/separator'
 import { FilamentColorEditor } from '@/components/admin/FilamentColorEditor'
+import { KitContentsEditor } from '@/components/admin/KitContentsEditor'
+import {
+  INCLUDED_ITEMS_KEY,
+  LEARNING_OUTCOMES_KEY,
+  sanitizeIncludedItems,
+  sanitizeLearningOutcomes,
+} from '@/lib/kit-contents'
 import {
   FILAMENT_COLORS_KEY,
   FILAMENT_COLORS_SPEC_KEY,
@@ -90,13 +97,15 @@ const ALL_TAGS: { type: ProductTagType; label: string; description: string }[] =
     // Note: "discount" tag is auto-managed by the "On Sale" toggle in Pricing section
   ]
 
-
 // Colour specs are edited in the Filament Colors card, not as text rows
 const COLOR_SPEC_KEYS = new Set([
   FILAMENT_COLORS_KEY,
   FILAMENT_COLORS_SPEC_KEY,
   OUT_OF_STOCK_COLORS_SPEC_KEY,
 ])
+
+// Edited in the Kit Contents card
+const KIT_CONTENT_KEYS = new Set([INCLUDED_ITEMS_KEY, LEARNING_OUTCOMES_KEY])
 
 interface TagState {
   tag: ProductTagType
@@ -212,6 +221,7 @@ export function ProductForm({
       Object.entries(productSpecs).filter(
         ([key, value]) =>
           !COLOR_SPEC_KEYS.has(key) &&
+          !KIT_CONTENT_KEYS.has(key) &&
           value !== null &&
           typeof value === 'object',
       ),
@@ -219,6 +229,12 @@ export function ProductForm({
   )
   const [filamentColors, setFilamentColors] = useState(() =>
     getFilamentColorEntries(productSpecs),
+  )
+  const [includedItems, setIncludedItems] = useState(() =>
+    sanitizeIncludedItems(productSpecs[INCLUDED_ITEMS_KEY]),
+  )
+  const [learningOutcomes, setLearningOutcomes] = useState(() =>
+    sanitizeLearningOutcomes(productSpecs[LEARNING_OUTCOMES_KEY]),
   )
 
   // Tags state
@@ -287,6 +303,10 @@ export function ProductForm({
     }
     const colors = sanitizeFilamentColors(filamentColors)
     if (colors.length > 0) specsObject[FILAMENT_COLORS_KEY] = colors
+    const items = sanitizeIncludedItems(includedItems)
+    if (items.length > 0) specsObject[INCLUDED_ITEMS_KEY] = items
+    const outcomes = sanitizeLearningOutcomes(learningOutcomes)
+    if (outcomes.length > 0) specsObject[LEARNING_OUTCOMES_KEY] = outcomes
 
     startTransition(async () => {
       // Update product
@@ -375,10 +395,7 @@ export function ProductForm({
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label
-                htmlFor="name"
-                className={adminLabelClass}
-              >
+              <label htmlFor="name" className={adminLabelClass}>
                 Name
               </label>
               <Input
@@ -391,10 +408,7 @@ export function ProductForm({
               />
             </div>
             <div className="space-y-2">
-              <label
-                htmlFor="slug"
-                className={adminLabelClass}
-              >
+              <label htmlFor="slug" className={adminLabelClass}>
                 Slug
               </label>
               <Input
@@ -410,10 +424,7 @@ export function ProductForm({
             </div>
           </div>
           <div className="space-y-2">
-            <label
-              htmlFor="description"
-              className={adminLabelClass}
-            >
+            <label htmlFor="description" className={adminLabelClass}>
               Description
             </label>
             <AdminTextArea
@@ -438,10 +449,7 @@ export function ProductForm({
           {/* Price */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label
-                htmlFor="price"
-                className={adminLabelClass}
-              >
+              <label htmlFor="price" className={adminLabelClass}>
                 Price (cents)
               </label>
               <Input
@@ -459,10 +467,7 @@ export function ProductForm({
               </p>
             </div>
             <div className="space-y-2">
-              <label
-                htmlFor="stripe"
-                className={adminLabelClass}
-              >
+              <label htmlFor="stripe" className={adminLabelClass}>
                 Stripe Price ID
               </label>
               <Input
@@ -492,10 +497,7 @@ export function ProductForm({
                 }}
                 className="h-4 w-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-700"
               />
-              <label
-                htmlFor="onSale"
-                className={adminLabelClass}
-              >
+              <label htmlFor="onSale" className={adminLabelClass}>
                 On Sale
               </label>
             </div>
@@ -606,10 +608,7 @@ export function ProductForm({
               }}
               className="h-4 w-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-700"
             />
-            <label
-              htmlFor="trackInventory"
-              className={adminLabelClass}
-            >
+            <label htmlFor="trackInventory" className={adminLabelClass}>
               Track Inventory
             </label>
           </div>
@@ -623,10 +622,7 @@ export function ProductForm({
             <div className="mt-4 p-4 bg-slate-50 rounded-md border border-slate-200 space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <label
-                    htmlFor="stockQuantity"
-                    className={adminLabelClass}
-                  >
+                  <label htmlFor="stockQuantity" className={adminLabelClass}>
                     Stock Quantity
                   </label>
                   <Input
@@ -688,7 +684,8 @@ export function ProductForm({
                   placeholder="No limit"
                 />
                 <p className="text-xs text-slate-500">
-                  Maximum quantity a customer can add to their cart. Leave empty for no limit.
+                  Maximum quantity a customer can add to their cart. Leave empty
+                  for no limit.
                 </p>
               </div>
 
@@ -902,6 +899,13 @@ export function ProductForm({
         onChange={setFilamentColors}
       />
 
+      <KitContentsEditor
+        includedItems={includedItems}
+        onIncludedItemsChange={setIncludedItems}
+        learningOutcomes={learningOutcomes}
+        onLearningOutcomesChange={setLearningOutcomes}
+      />
+
       {/* Media */}
       <Card>
         <CardHeader>
@@ -970,8 +974,8 @@ export function ProductForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this product?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. The product, its associated licenses,
-              and all related data will be permanently deleted.
+              This action cannot be undone. The product, its associated
+              licenses, and all related data will be permanently deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
