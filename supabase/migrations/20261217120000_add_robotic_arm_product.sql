@@ -1,12 +1,12 @@
 -- Add the StarterSpark Robotic Arm (v3) to the shop as "coming soon",
--- with its 5 product photos (served from public/assets/images/products/robotic-arm).
+-- with its 6 product photos (served from public/assets/images/products/robotic-arm).
 -- Safe to re-run: the product is upserted by slug and its media rows are replaced.
 
 INSERT INTO products (slug, name, description, price_cents, is_featured, status, specs) VALUES
 (
   'robotic-arm',
   'StarterSpark Robotic Arm',
-  'A desk-sized robot arm you build yourself. It spins, reaches, and grabs, then folds up into a neat little stack when you are done. Gear windows show the worm gears and wiring at work, so you can see exactly how every joint moves. Every part snaps or screws together with one screwdriver, and the step-by-step lessons take you from first screw to writing your own Arduino code. Available now in dark blue, with more colours on the way.',
+  'A desk-sized robot arm you build yourself. It spins, reaches, and grabs, then folds up into a neat little stack when you are done. Two joysticks on the base let you drive it right away, no computer needed. Gear windows show the worm gears and wiring at work, so you can see exactly how every joint moves. Every part snaps or screws together with one screwdriver, and the step-by-step lessons take you from first screw to writing your own Arduino code. Available now in dark blue, with more colours on the way.',
   0,
   false,
   'coming_soon',
@@ -38,10 +38,11 @@ INSERT INTO product_media (product_id, type, url, filename, mime_type, alt_text,
 SELECT p.id, 'image', m.url, m.filename, 'image/jpeg', m.alt_text, m.is_primary, m.sort_order
 FROM products p
 CROSS JOIN (VALUES
-  ('/assets/images/products/robotic-arm/1_hero.jpg',   '1_hero.jpg',   'StarterSpark Robotic Arm in dark blue and black', true,  0),
-  ('/assets/images/products/robotic-arm/2_folded.jpg', '2_folded.jpg', 'Robotic arm folded into its compact stacked pose',                  false, 1),
-  ('/assets/images/products/robotic-arm/3_reach.jpg',  '3_reach.jpg',  'Robotic arm stretched out to full reach',                           false, 2),
-  ('/assets/images/products/robotic-arm/4_stack.jpg',  '4_stack.jpg',  'Robotic arm lowering its claw onto a stack of blocks',                         false, 3),
-  ('/assets/images/products/robotic-arm/5_claw.jpg',   '5_claw.jpg',   'Close-up of the open claw',                          false, 4)
+  ('/assets/images/products/robotic-arm/01_hero.jpg', '01_hero.jpg', 'StarterSpark Robotic Arm in dark blue and black, with its joystick base', true, 0),
+  ('/assets/images/products/robotic-arm/02_folded.jpg', '02_folded.jpg', 'Robotic arm folded down into its compact stacked pose', false, 1),
+  ('/assets/images/products/robotic-arm/03_reach.jpg', '03_reach.jpg', 'Robotic arm stretched out to full reach', false, 2),
+  ('/assets/images/products/robotic-arm/04_joysticks.jpg', '04_joysticks.jpg', 'The two joysticks built into the base', false, 3),
+  ('/assets/images/products/robotic-arm/05_claw.jpg', '05_claw.jpg', 'Close-up of the open claw', false, 4),
+  ('/assets/images/products/robotic-arm/06_stick_detail.jpg', '06_stick_detail.jpg', 'Joystick and base detail', false, 5)
 ) AS m(url, filename, alt_text, is_primary, sort_order)
 WHERE p.slug = 'robotic-arm';
