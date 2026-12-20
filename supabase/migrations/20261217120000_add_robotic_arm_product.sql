@@ -6,11 +6,12 @@ INSERT INTO products (slug, name, description, price_cents, is_featured, status,
 (
   'robotic-arm',
   'StarterSpark Robotic Arm',
-  'A desk-sized robot arm you build yourself. It spins, reaches, and grabs, then folds up into a neat little stack when you are done. Gear windows show the worm gears and wiring at work, so you can see exactly how every joint moves. Every part snaps or screws together with one screwdriver, and the step-by-step lessons take you from first screw to writing your own Arduino code.',
+  'A desk-sized robot arm you build yourself. It spins, reaches, and grabs, then folds up into a neat little stack when you are done. Gear windows show the worm gears and wiring at work, so you can see exactly how every joint moves. Every part snaps or screws together with one screwdriver, and the step-by-step lessons take you from first screw to writing your own Arduino code. Available now in dark blue, with more colours on the way.',
   0,
   false,
   'coming_soon',
   '{
+    "Filament Colors": "Dark Blue",
     "Microcontroller": "Arduino Nano",
     "Servos": "4x MG90S metal-gear micro servos",
     "Joints": "Base spin, shoulder, elbow, gripper",
