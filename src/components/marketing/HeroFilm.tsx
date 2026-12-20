@@ -30,7 +30,7 @@ export const HERO_FILM = {
     webm: '/videos/hero/starterspark-hero-1080p.webm',
   },
   portrait: null as null | { mp4: string; webm?: string },
-  poster: '/videos/hero/starterspark-hero-poster.jpg',
+  poster: '/videos/hero/starterspark-hero-1080p-poster.jpg',
 }
 
 const WORD = 'STARTERSPARK'
