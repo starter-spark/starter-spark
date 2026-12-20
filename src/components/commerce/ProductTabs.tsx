@@ -50,10 +50,15 @@ export function ProductTabs({
   datasheetUrl,
   reviews,
 }: ProductTabsProps) {
+  // Quick stats come from the product's specs when set, else these defaults
+  const specValue = (...labels: string[]) =>
+    specs.find((row) =>
+      labels.some((l) => row.label.toLowerCase() === l.toLowerCase()),
+    )?.value
   const quickStats = [
-    { label: 'Build Time', value: '~3 hours' },
-    { label: 'Skill Level', value: 'Beginner' },
-    { label: 'Age Range', value: '10+' },
+    { label: 'Build Time', value: specValue('Build Time') ?? '~3 hours' },
+    { label: 'Skill Level', value: specValue('Skill Level') ?? 'Beginner' },
+    { label: 'Age Range', value: specValue('Age Range', 'Ages') ?? '10+' },
   ]
 
   const hasReviewsTab = Boolean(reviews)

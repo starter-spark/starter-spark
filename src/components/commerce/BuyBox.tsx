@@ -16,6 +16,7 @@ import { trackAddToCart } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { QuantityButton } from '@/components/commerce/QuantityButton'
 import { StarRating } from '@/features/reviews/components/StarRating'
+import type { FilamentColor } from '@/lib/filament-colors'
 
 interface BuyBoxProps {
   id: string
@@ -36,6 +37,8 @@ interface BuyBoxProps {
   // Charity percentage from site content
   charityPercentage?: string
   reviewSummary?: { average: number; total: number } | null
+  /** Filament colours the buyer picks from; empty means no choice. */
+  colors?: FilamentColor[]
 }
 
 const trustSignals = [
@@ -111,8 +114,13 @@ export function BuyBox({
   maxQuantityPerOrder,
   charityPercentage = '67%',
   reviewSummary,
+  colors = [],
 }: BuyBoxProps) {
   const [quantity, setQuantity] = useState(1)
+  const [color, setColor] = useState(
+    colors.find((c) => c.inStock)?.name,
+  )
+  const colorLabelId = useId()
   const [shiftHeld, setShiftHeld] = useState(false)
   const quantityLabelId = useId()
   const addItem = useCartStore((state) => state.addItem)
@@ -180,6 +188,7 @@ export function BuyBox({
           : undefined,
         // Pass max quantity for cart stock enforcement
         maxQuantity: maxQuantity < 99 ? maxQuantity : undefined,
+        ...(color ? { color } : {}),
       },
       quantity,
     )
@@ -281,6 +290,73 @@ export function BuyBox({
         )}
       </div>
 
+      {/* Filament colour picker */}
+      {inStock && colors.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-sm text-slate-700">
+            <span id={colorLabelId}>Color</span>
+            {color && (
+              <span className="text-slate-900 font-medium">: {color}</span>
+            )}
+          </div>
+          <div
+            role="radiogroup"
+            aria-labelledby={colorLabelId}
+            className="flex flex-wrap gap-2"
+          >
+            {colors.map((option) => {
+              const selected = option.name === color
+              const soldOut = !option.inStock
+              const label = soldOut
+                ? `${option.name} (out of stock)`
+                : option.name
+              return (
+                <button
+                  key={option.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={label}
+                  aria-disabled={soldOut}
+                  onClick={() => {
+                    if (!soldOut) setColor(option.name)
+                  }}
+                  className={cn(
+                    'group/swatch relative rounded-full p-1 transition-shadow focus-visible:outline-none',
+                    soldOut ? 'cursor-not-allowed' : 'cursor-pointer',
+                    selected
+                      ? 'ring-2 ring-cyan-700'
+                      : 'ring-1 ring-transparent hover:ring-slate-300 focus-visible:ring-slate-400',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'relative block h-9 w-9 overflow-hidden rounded-full border border-slate-300',
+                      soldOut && 'opacity-60',
+                    )}
+                    style={{ background: option.swatch }}
+                  >
+                    {soldOut && (
+                      // Red diagonal line marks an out-of-stock colour
+                      <span className="absolute left-1/2 top-1/2 h-0.5 w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-600" />
+                    )}
+                  </span>
+                  {/* Colour name in a dark speech bubble under the dot, on hover or keyboard focus */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity group-hover/swatch:opacity-100 group-focus-visible/swatch:opacity-100"
+                  >
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-x-[6px] border-b-[6px] border-x-transparent border-b-slate-900" />
+                    {label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Quantity Selector - only show when in stock */}
       {inStock && (
         <div className="space-y-2" role="group" aria-labelledby={quantityLabelId}>
@@ -340,7 +416,7 @@ export function BuyBox({
       {/* Add to Cart */}
       <Button
         onClick={handleAddToCart}
-        disabled={!inStock}
+        disabled={!inStock || (colors.length > 0 && !color)}
         className={addToCartClassName}
       >
         <ShoppingCart className="w-5 h-5 mr-2" aria-hidden="true" />

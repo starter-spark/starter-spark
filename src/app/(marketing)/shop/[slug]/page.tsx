@@ -19,6 +19,7 @@ import type { Json } from '@/lib/supabase/database.types'
 import type { ReviewAuthor, ReviewListItem, UserReview } from '@/features/reviews/types'
 import { computeReviewSummary } from '@/features/reviews/summary'
 import { getTechnicalSpecs } from '@/lib/product-specs'
+import { getFilamentColors } from '@/lib/filament-colors'
 
 // Type for product specs JSONB
 interface ProductSpecs {
@@ -443,6 +444,7 @@ export default async function ProductDetailPage({
                   average: reviewSummary.average,
                   total: reviewSummary.total,
                 }}
+                colors={getFilamentColors(product.specs)}
               />
             </div>
           </div>
