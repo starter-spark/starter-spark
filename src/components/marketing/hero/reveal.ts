@@ -1,11 +1,12 @@
 /**
- * Scroll-driven brand reveal for the homepage hero.
+ * The brand reveal at the end of the homepage hero film.
  *
- * One number drives everything: p, the scroll progress through the pinned hero (0 = top, 1 = released).
- * The film's frame folds into the hexagon of the logo (a thin teal line traces its edge), the film fades into
- * the badge's face, the two traces draw in like a pen, the badge moves into the lockup beside STARTERSPARK, then
- * the headline and the buttons come up. Plain eases, no bounce. Everything is written straight to the DOM, so it
- * runs once per scroll frame without React renders.
+ * One number drives everything: p, the progress of the reveal (0 = the film still fills the hero, 1 = done). It
+ * runs on its own once the film reaches FILM.foldAt: the film's frame folds into the hexagon of the logo (a thin
+ * teal line traces its edge) while the last shot keeps playing, the film fades into the badge's face, the two
+ * traces draw in like a pen, the badge moves into the lockup beside STARTERSPARK, then the headline and the
+ * buttons come up. Plain eases, no bounce. Everything is written straight to the DOM, once per animation frame,
+ * without React renders.
  */
 import {
   G_TRACE,
@@ -20,7 +21,6 @@ import {
 export interface RevealElements {
   film: HTMLElement
   video: HTMLElement
-  cue: HTMLElement
   svg: SVGSVGElement
   edge: SVGPolygonElement
   mark: SVGGElement
@@ -48,9 +48,17 @@ export interface RevealLayout {
   aspect: number
 }
 
-/** scroll beats (fractions of the pinned scroll) */
+/** the film's timing (brand/hero/story.py in the CAD repo: DURATION and FOLD_AT) */
+export const FILM = {
+  duration: 21,
+  /** the reveal starts here, while the last shot is still playing */
+  foldAt: 17.6,
+  /** the reveal's length in seconds (p runs 0 to 1 over it) */
+  reveal: 5.6,
+}
+
+/** beats of the reveal (fractions of p) */
 export const BEATS = {
-  cue: [0, 0.04],
   fold: [0.08, 0.46],
   filmOut: [0.45, 0.55],
   grey: [0.5, 0.58],
@@ -179,8 +187,6 @@ export function drawReveal(
   els.video.style.transform = m > 0 ? `scale(${scale.toFixed(4)})` : 'none'
   const filmOut = inOutSine(seg(p, BEATS.filmOut))
   els.film.style.opacity = (1 - filmOut).toFixed(3)
-
-  els.cue.style.opacity = (1 - seg(p, BEATS.cue)).toFixed(3)
 
   const edgeOn = p > BEATS.fold[0] && m < 1
   const rimWidth = MARK.rimW * c0.r

@@ -3,13 +3,13 @@
 import { Button } from '@/components/ui/button'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
-import { useMotionValueEvent, useScroll } from 'motion/react'
 import localFont from 'next/font/local'
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { MARK } from './hero/brand-mark'
 import {
   BEATS,
+  FILM,
   drawReveal,
   initMark,
   type RevealElements,
@@ -56,13 +56,16 @@ interface HeroFilmProps {
   ctaSecondary: string
 }
 
+/**
+ * The homepage hero: a silent film of the kits plays on its own on a white stage, and near its end the film folds
+ * into the logo, which draws itself; then the wordmark, the headline and the buttons come up. No scrolling needed.
+ */
 export function HeroFilm({
   headline,
   ctaPrimary,
   ctaSecondary,
 }: HeroFilmProps) {
   const reduced = useReducedMotion()
-  const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const state = useRef<RevealState>({
@@ -76,11 +79,6 @@ export function HeroFilm({
     },
     progress: 0,
     reduced,
-  })
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end end'],
   })
 
   const ref =
@@ -138,9 +136,10 @@ export function HeroFilm({
     }
   }, [])
 
-  // pick the cut for the screen shape once on the client
+  // play the film, then run the reveal on its own clock once the film reaches FILM.foldAt
   useEffect(() => {
     const v = videoRef.current
+    const st = state.current
     if (!v || reduced) return
     const tall =
       HERO_FILM.portrait && window.matchMedia('(max-aspect-ratio: 4/5)').matches
@@ -148,35 +147,52 @@ export function HeroFilm({
       tall && HERO_FILM.portrait ? HERO_FILM.portrait : HERO_FILM.landscape
     const canWebm = cut.webm && v.canPlayType('video/webm; codecs="vp9"') !== ''
     v.src = canWebm && cut.webm ? cut.webm : cut.mp4
-    // the film opens on a white frame, the same as the page, so it needs no poster while it loads; if the browser
-    // won't autoplay (e.g. low power mode), show a still of the convoy instead
-    v.play().catch(() => {
-      v.poster = HERO_FILM.poster
-    })
-  }, [reduced])
 
-  useMotionValueEvent(scrollYProgress, 'change', (p) => {
-    state.current.progress = p
-    redraw(state.current)
-    const v = videoRef.current
-    if (!v || reduced) return
-    if (p > BEATS.filmHidden) {
-      if (!v.paused) v.pause()
-    } else if (v.paused && v.src) {
-      void v.play().catch(() => {})
+    let raf = 0
+    let revealStart = -1 // performance.now() when p = 0
+    let fallback = 0
+    const startReveal = (offsetSeconds: number) => {
+      if (revealStart < 0)
+        revealStart = performance.now() - offsetSeconds * 1000
     }
-  })
+    const tick = (now: number) => {
+      if (revealStart < 0 && !v.paused && v.currentTime >= FILM.foldAt) {
+        startReveal(v.currentTime - FILM.foldAt)
+      }
+      if (revealStart >= 0) {
+        st.progress = Math.min(1, (now - revealStart) / (FILM.reveal * 1000))
+        redraw(st)
+        if (st.progress > BEATS.filmHidden && !v.paused) v.pause()
+        if (st.progress >= 1) return
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    // without the film (autoplay refused, e.g. low power mode, or a load error) the hero shows a still from the
+    // film for a moment, then reveals the brand
+    const noFilm = () => {
+      if (!v.poster) v.poster = HERO_FILM.poster
+      window.clearTimeout(fallback)
+      fallback = window.setTimeout(() => startReveal(0), 1500)
+    }
+    const onEnded = () => startReveal(FILM.duration - FILM.foldAt)
+    v.addEventListener('error', noFilm)
+    v.addEventListener('ended', onEnded)
+    v.play().catch(noFilm)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(fallback)
+      v.removeEventListener('error', noFilm)
+      v.removeEventListener('ended', onEnded)
+    }
+  }, [reduced])
 
   return (
     <section
-      ref={sectionRef}
       aria-label="StarterSpark"
-      className="relative h-[300svh] bg-white motion-reduce:h-[calc(100svh-4rem)]"
+      className="relative h-[calc(100svh-4rem)] min-h-[32rem] bg-white"
     >
-      <div
-        ref={stageRef}
-        className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-white"
-      >
+      <div ref={stageRef} className="absolute inset-0 overflow-hidden bg-white">
         {/* the film */}
         <div
           ref={ref('film')}
@@ -194,21 +210,11 @@ export function HeroFilm({
               !HERO_FILM.portrait && 'portrait:object-contain',
             )}
             muted
-            loop
             playsInline
             autoPlay
             preload="auto"
             disablePictureInPicture
           />
-        </div>
-
-        {/* a thin line running down at the foot of the film, hinting to scroll */}
-        <div
-          ref={ref('cue')}
-          className="pointer-events-none absolute bottom-6 left-1/2 h-11 w-px -translate-x-1/2 overflow-hidden motion-reduce:hidden"
-          aria-hidden="true"
-        >
-          <div className="animate-hero-cue h-full w-full bg-[#1D2931]/60" />
         </div>
 
         {/* the frame's edge as it folds, and the logo mark */}
