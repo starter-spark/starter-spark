@@ -4,8 +4,8 @@ import { getFilamentColors, matchFilamentColor } from './filament-colors'
 describe('getFilamentColors', () => {
   it('parses the comma-separated spec with swatches', () => {
     expect(getFilamentColors({ 'Filament Colors': 'Black, Blue Grey' })).toEqual([
-      { name: 'Black', hex: '#1f1f23' },
-      { name: 'Blue Grey', hex: '#6b8ba4' },
+      { name: 'Black', hex: '#1f1f23', inStock: true },
+      { name: 'Blue Grey', hex: '#6b8ba4', inStock: true },
     ])
   })
 
@@ -13,8 +13,8 @@ describe('getFilamentColors', () => {
     expect(
       getFilamentColors({ 'Filament Colors': ' Black ,, black, Neon  Pink ' }),
     ).toEqual([
-      { name: 'Black', hex: '#1f1f23' },
-      { name: 'Neon Pink', hex: '#cbd5e1' },
+      { name: 'Black', hex: '#1f1f23', inStock: true },
+      { name: 'Neon Pink', hex: '#cbd5e1', inStock: true },
     ])
   })
 
@@ -34,5 +34,24 @@ describe('matchFilamentColor', () => {
 
   it('rejects colors the product does not offer', () => {
     expect(matchFilamentColor(specs, 'Red')).toBeNull()
+  })
+})
+
+describe('out of stock colors', () => {
+  const specs = {
+    'Filament Colors': 'Dark Blue, Black',
+    'Out of Stock Colors': 'black',
+  }
+
+  it('marks listed colors as out of stock', () => {
+    expect(getFilamentColors(specs).map((c) => [c.name, c.inStock])).toEqual([
+      ['Dark Blue', true],
+      ['Black', false],
+    ])
+  })
+
+  it('will not match an out of stock color at checkout', () => {
+    expect(matchFilamentColor(specs, 'Black')).toBeNull()
+    expect(matchFilamentColor(specs, 'dark blue')).toBe('Dark Blue')
   })
 })

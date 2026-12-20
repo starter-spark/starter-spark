@@ -117,7 +117,9 @@ export function BuyBox({
   colors = [],
 }: BuyBoxProps) {
   const [quantity, setQuantity] = useState(1)
-  const [color, setColor] = useState(colors[0]?.name)
+  const [color, setColor] = useState(
+    colors.find((c) => c.inStock)?.name,
+  )
   const colorLabelId = useId()
   const [shiftHeld, setShiftHeld] = useState(false)
   const quantityLabelId = useId()
@@ -300,34 +302,54 @@ export function BuyBox({
           <div
             role="radiogroup"
             aria-labelledby={colorLabelId}
-            className="flex flex-wrap gap-3"
+            className="flex flex-wrap gap-2"
           >
             {colors.map((option) => {
               const selected = option.name === color
+              const soldOut = !option.inStock
+              const label = soldOut
+                ? `${option.name} (out of stock)`
+                : option.name
               return (
                 <button
                   key={option.name}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={option.name}
-                  title={option.name}
+                  aria-label={label}
+                  aria-disabled={soldOut}
                   onClick={() => {
-                    setColor(option.name)
+                    if (!soldOut) setColor(option.name)
                   }}
                   className={cn(
-                    'cursor-pointer flex items-center gap-2 rounded border px-3 py-2 text-sm transition-colors',
+                    'group/swatch relative rounded-full p-1 transition-shadow focus-visible:outline-none',
+                    soldOut ? 'cursor-not-allowed' : 'cursor-pointer',
                     selected
-                      ? 'border-cyan-700 ring-1 ring-cyan-700 text-slate-900'
-                      : 'border-slate-200 text-slate-700 hover:border-slate-300',
+                      ? 'ring-2 ring-cyan-700'
+                      : 'ring-1 ring-transparent hover:ring-slate-300 focus-visible:ring-slate-400',
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-5 w-5 rounded-full border border-slate-300"
+                    className={cn(
+                      'relative block h-9 w-9 overflow-hidden rounded-full border border-slate-300',
+                      soldOut && 'opacity-60',
+                    )}
                     style={{ backgroundColor: option.hex }}
-                  />
-                  {option.name}
+                  >
+                    {soldOut && (
+                      // Red diagonal line marks an out-of-stock colour
+                      <span className="absolute left-1/2 top-1/2 h-0.5 w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-600" />
+                    )}
+                  </span>
+                  {/* Colour name in a dark speech bubble under the dot, on hover or keyboard focus */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity group-hover/swatch:opacity-100 group-focus-visible/swatch:opacity-100"
+                  >
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-x-[6px] border-b-[6px] border-x-transparent border-b-slate-900" />
+                    {label}
+                  </span>
                 </button>
               )
             })}
@@ -394,7 +416,7 @@ export function BuyBox({
       {/* Add to Cart */}
       <Button
         onClick={handleAddToCart}
-        disabled={!inStock}
+        disabled={!inStock || (colors.length > 0 && !color)}
         className={addToCartClassName}
       >
         <ShoppingCart className="w-5 h-5 mr-2" aria-hidden="true" />
