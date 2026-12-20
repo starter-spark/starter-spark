@@ -12,8 +12,10 @@ const RESERVED_KEYS = new Set([
   'learningOutcomes',
   'includedItems',
   'technicalSpecs',
-  // Read by the filament color picker on the add-robot-car-kit branch
+  // Filament colour picker (see lib/filament-colors.ts)
+  'filamentColors',
   'Filament Colors',
+  'Out of Stock Colors',
 ])
 
 /**

@@ -23,6 +23,14 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Separator } from '@/components/ui/separator'
+import { FilamentColorEditor } from '@/components/admin/FilamentColorEditor'
+import {
+  FILAMENT_COLORS_KEY,
+  FILAMENT_COLORS_SPEC_KEY,
+  OUT_OF_STOCK_COLORS_SPEC_KEY,
+  getFilamentColorEntries,
+  sanitizeFilamentColors,
+} from '@/lib/filament-colors'
 import {
   Loader2,
   Save,
@@ -81,6 +89,14 @@ const ALL_TAGS: { type: ProductTagType; label: string; description: string }[] =
     },
     // Note: "discount" tag is auto-managed by the "On Sale" toggle in Pricing section
   ]
+
+
+// Colour specs are edited in the Filament Colors card, not as text rows
+const COLOR_SPEC_KEYS = new Set([
+  FILAMENT_COLORS_KEY,
+  FILAMENT_COLORS_SPEC_KEY,
+  OUT_OF_STOCK_COLORS_SPEC_KEY,
+])
 
 interface TagState {
   tag: ProductTagType
@@ -171,26 +187,39 @@ export function ProductForm({
     product.max_quantity_per_order ?? null,
   )
 
-  const [specs, setSpecs] = useState<{ key: string; value: string }[]>(() => {
-    if (
-      product.specs &&
-      typeof product.specs === 'object' &&
-      !Array.isArray(product.specs)
-    ) {
-      return Object.entries(product.specs as Record<string, unknown>).map(
-        ([key, value]) => ({
-          key,
-          value:
-            typeof value === 'string' ||
+  const productSpecs =
+    product.specs &&
+    typeof product.specs === 'object' &&
+    !Array.isArray(product.specs)
+      ? (product.specs as Record<string, unknown>)
+      : {}
+
+  // Plain text specs are edited as rows below. Structured values (lists such as
+  // learningOutcomes) have no editor here, so they are kept as they are on save.
+  const [specs, setSpecs] = useState<{ key: string; value: string }[]>(() =>
+    Object.entries(productSpecs)
+      .filter(
+        ([key, value]) =>
+          !COLOR_SPEC_KEYS.has(key) &&
+          (typeof value === 'string' ||
             typeof value === 'number' ||
-            typeof value === 'boolean'
-              ? String(value)
-              : '',
-        }),
+            typeof value === 'boolean'),
       )
-    }
-    return []
-  })
+      .map(([key, value]) => ({ key, value: String(value) })),
+  )
+  const [structuredSpecs] = useState<Record<string, unknown>>(() =>
+    Object.fromEntries(
+      Object.entries(productSpecs).filter(
+        ([key, value]) =>
+          !COLOR_SPEC_KEYS.has(key) &&
+          value !== null &&
+          typeof value === 'object',
+      ),
+    ),
+  )
+  const [filamentColors, setFilamentColors] = useState(() =>
+    getFilamentColorEntries(productSpecs),
+  )
 
   // Tags state
   const [selectedTags, setSelectedTags] = useState<TagState[]>(initialTags)
@@ -249,13 +278,15 @@ export function ProductForm({
     e.preventDefault()
     setError(null)
 
-    // Convert specs array to object
-    const specsObject: Record<string, string> = {}
+    // Convert specs array to object, keeping structured values and colours
+    const specsObject: Record<string, unknown> = { ...structuredSpecs }
     for (const spec of specs) {
-      if (spec.key.trim()) {
+      if (spec.key.trim() && !COLOR_SPEC_KEYS.has(spec.key.trim())) {
         specsObject[spec.key.trim()] = spec.value.trim()
       }
     }
+    const colors = sanitizeFilamentColors(filamentColors)
+    if (colors.length > 0) specsObject[FILAMENT_COLORS_KEY] = colors
 
     startTransition(async () => {
       // Update product
@@ -865,6 +896,11 @@ export function ProductForm({
           )}
         </CardContent>
       </Card>
+
+      <FilamentColorEditor
+        value={filamentColors}
+        onChange={setFilamentColors}
+      />
 
       {/* Media */}
       <Card>

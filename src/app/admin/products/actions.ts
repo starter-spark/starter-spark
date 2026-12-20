@@ -2,9 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { type Database } from '@/lib/supabase/database.types'
+import { type Database, type Json } from '@/lib/supabase/database.types'
 import { logAuditEvent } from '@/lib/audit'
 import { requireAdmin, requireAdminOrStaff } from '@/lib/auth'
+import {
+  FILAMENT_COLORS_KEY,
+  sanitizeFilamentColors,
+} from '@/lib/filament-colors'
 
 type ProductTagType = Database['public']['Enums']['product_tag_type']
 
@@ -14,7 +18,7 @@ interface ProductData {
   description: string | null
   price_cents: number
   stripe_price_id: string | null
-  specs: Record<string, string> | null
+  specs: Record<string, unknown> | null
   // Discount fields
   discount_percent: number | null
   discount_expires_at: string | null
@@ -30,6 +34,24 @@ interface TagData {
   tag: ProductTagType
   priority: number | null
   discount_percent: number | null
+}
+
+/**
+ * Specs as saved: filament colours are re-checked on the server (names,
+ * hex colours only, sizes) so the shop never renders anything else.
+ */
+function cleanSpecs(specs: Record<string, unknown> | null): Json | null {
+  if (!specs) return null
+  const cleaned: Record<string, unknown> = { ...specs }
+  if (FILAMENT_COLORS_KEY in cleaned) {
+    const colors = sanitizeFilamentColors(cleaned[FILAMENT_COLORS_KEY])
+    if (colors.length > 0) {
+      cleaned[FILAMENT_COLORS_KEY] = colors
+    } else {
+      delete cleaned[FILAMENT_COLORS_KEY]
+    }
+  }
+  return Object.keys(cleaned).length > 0 ? (cleaned as Json) : null
 }
 
 const AUTOMATED_TAGS: ProductTagType[] = [
@@ -125,7 +147,7 @@ export async function updateProduct(
       description: data.description,
       price_cents: data.price_cents,
       stripe_price_id: data.stripe_price_id,
-      specs: data.specs,
+      specs: cleanSpecs(data.specs),
       // Discount fields
       discount_percent: data.discount_percent,
       discount_expires_at: data.discount_expires_at,
@@ -254,7 +276,7 @@ export async function createProduct(
       description: data.description,
       price_cents: data.price_cents,
       stripe_price_id: data.stripe_price_id,
-      specs: data.specs,
+      specs: cleanSpecs(data.specs),
       // Discount fields
       discount_percent: data.discount_percent,
       discount_expires_at: data.discount_expires_at,

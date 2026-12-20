@@ -1,57 +1,101 @@
 import { describe, it, expect } from 'vitest'
-import { getFilamentColors, matchFilamentColor } from './filament-colors'
+import {
+  getFilamentColorEntries,
+  getFilamentColors,
+  matchFilamentColor,
+  sanitizeFilamentColors,
+  swatchBackground,
+} from './filament-colors'
 
-describe('getFilamentColors', () => {
-  it('parses the comma-separated spec with swatches', () => {
-    expect(getFilamentColors({ 'Filament Colors': 'Black, Blue Grey' })).toEqual([
-      { name: 'Black', hex: '#1f1f23', inStock: true },
-      { name: 'Blue Grey', hex: '#6b8ba4', inStock: true },
+describe('saved colour list (specs.filamentColors)', () => {
+  const specs = {
+    filamentColors: [
+      { name: 'Midnight', colors: ['#1F2F6B'], inStock: true },
+      { name: ' Flamingo ', colors: ['#ff5fa2', '#ffb36b'], inStock: false },
+    ],
+  }
+
+  it('turns one colour into a solid dot and several into a gradient', () => {
+    expect(getFilamentColors(specs)).toEqual([
+      { name: 'Midnight', swatch: '#1f2f6b', inStock: true },
+      {
+        name: 'Flamingo',
+        swatch: 'linear-gradient(135deg, #ff5fa2 0%, #ffb36b 100%)',
+        inStock: false,
+      },
     ])
   })
 
-  it('ignores blanks and duplicates and falls back for unknown colors', () => {
+  it('wins over the old text specs', () => {
     expect(
-      getFilamentColors({ 'Filament Colors': ' Black ,, black, Neon  Pink ' }),
+      getFilamentColors({ ...specs, 'Filament Colors': 'Black' }).map(
+        (c) => c.name,
+      ),
+    ).toEqual(['Midnight', 'Flamingo'])
+  })
+
+  it('will not match an out of stock colour at checkout', () => {
+    expect(matchFilamentColor(specs, 'flamingo')).toBeNull()
+    expect(matchFilamentColor(specs, ' midnight ')).toBe('Midnight')
+  })
+})
+
+describe('sanitizeFilamentColors', () => {
+  it('drops bad names, duplicates and anything that is not a hex colour', () => {
+    expect(
+      sanitizeFilamentColors([
+        { name: '', colors: ['#000000'] },
+        { name: 'Red', colors: ['red', 'url(x)', '#ff0000'] },
+        { name: 'red', colors: ['#00ff00'] },
+        { name: 'No colours', colors: [] },
+        { name: 'x'.repeat(41), colors: ['#000000'] },
+        'junk',
+      ]),
+    ).toEqual([{ name: 'Red', colors: ['#ff0000'], inStock: true }])
+  })
+
+  it('caps a gradient at 4 stops', () => {
+    const colors = ['#000001', '#000002', '#000003', '#000004', '#000005']
+    expect(sanitizeFilamentColors([{ name: 'A', colors }])[0].colors).toHaveLength(4)
+  })
+
+  it('returns nothing for non-arrays', () => {
+    expect(sanitizeFilamentColors(null)).toEqual([])
+    expect(sanitizeFilamentColors({})).toEqual([])
+  })
+})
+
+describe('swatchBackground', () => {
+  it('spreads gradient stops evenly and falls back to grey', () => {
+    expect(swatchBackground(['#000000', '#888888', '#ffffff'])).toBe(
+      'linear-gradient(135deg, #000000 0%, #888888 50%, #ffffff 100%)',
+    )
+    expect(swatchBackground(['nope'])).toBe('#cbd5e1')
+  })
+})
+
+describe('old text specs', () => {
+  it('still parse, with known swatches and grey for unknown names', () => {
+    expect(
+      getFilamentColors({
+        'Filament Colors': ' Black ,, black, Neon  Pink ',
+        'Out of Stock Colors': 'neon pink',
+      }),
     ).toEqual([
-      { name: 'Black', hex: '#1f1f23', inStock: true },
-      { name: 'Neon Pink', hex: '#cbd5e1', inStock: true },
+      { name: 'Black', swatch: '#1f1f23', inStock: true },
+      { name: 'Neon Pink', swatch: '#cbd5e1', inStock: false },
     ])
   })
 
-  it('returns nothing when the spec is missing or malformed', () => {
+  it('convert to editable entries', () => {
+    expect(getFilamentColorEntries({ 'Filament Colors': 'Dark Blue' })).toEqual([
+      { name: 'Dark Blue', colors: ['#1f2f6b'], inStock: true },
+    ])
+  })
+
+  it('return nothing when missing or malformed', () => {
     expect(getFilamentColors(null)).toEqual([])
     expect(getFilamentColors({})).toEqual([])
     expect(getFilamentColors({ 'Filament Colors': ['Black'] })).toEqual([])
-  })
-})
-
-describe('matchFilamentColor', () => {
-  const specs = { 'Filament Colors': 'Black, Blue Grey' }
-
-  it('matches case- and spacing-insensitively and returns the listed spelling', () => {
-    expect(matchFilamentColor(specs, 'blue  grey')).toBe('Blue Grey')
-  })
-
-  it('rejects colors the product does not offer', () => {
-    expect(matchFilamentColor(specs, 'Red')).toBeNull()
-  })
-})
-
-describe('out of stock colors', () => {
-  const specs = {
-    'Filament Colors': 'Dark Blue, Black',
-    'Out of Stock Colors': 'black',
-  }
-
-  it('marks listed colors as out of stock', () => {
-    expect(getFilamentColors(specs).map((c) => [c.name, c.inStock])).toEqual([
-      ['Dark Blue', true],
-      ['Black', false],
-    ])
-  })
-
-  it('will not match an out of stock color at checkout', () => {
-    expect(matchFilamentColor(specs, 'Black')).toBeNull()
-    expect(matchFilamentColor(specs, 'dark blue')).toBe('Dark Blue')
   })
 })
