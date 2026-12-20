@@ -12,6 +12,12 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { FilamentColorEditor } from '@/components/admin/FilamentColorEditor'
+import {
+  FILAMENT_COLORS_KEY,
+  type FilamentColorEntry,
+  sanitizeFilamentColors,
+} from '@/lib/filament-colors'
 import { Loader2, Save, Plus, X } from 'lucide-react'
 import { createProduct } from '../actions'
 import {
@@ -32,6 +38,9 @@ export function NewProductForm() {
   const [priceCents, setPriceCents] = useState(0)
   const [stripePriceId, setStripePriceId] = useState('')
   const [specs, setSpecs] = useState<{ key: string; value: string }[]>([])
+  const [filamentColors, setFilamentColors] = useState<FilamentColorEntry[]>(
+    [],
+  )
 
   // Auto-generate slug from name
   const generateSlug = (name: string) => {
@@ -75,12 +84,14 @@ export function NewProductForm() {
     setError(null)
 
     // Convert specs array to object
-    const specsObject: Record<string, string> = {}
+    const specsObject: Record<string, unknown> = {}
     for (const spec of specs) {
       if (spec.key.trim()) {
         specsObject[spec.key.trim()] = spec.value.trim()
       }
     }
+    const colors = sanitizeFilamentColors(filamentColors)
+    if (colors.length > 0) specsObject[FILAMENT_COLORS_KEY] = colors
 
     startTransition(async () => {
       const result = await createProduct({
@@ -271,6 +282,11 @@ export function NewProductForm() {
           )}
         </CardContent>
       </Card>
+
+      <FilamentColorEditor
+        value={filamentColors}
+        onChange={setFilamentColors}
+      />
 
       {/* Actions */}
       <Separator />

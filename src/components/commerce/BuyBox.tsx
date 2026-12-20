@@ -335,7 +335,7 @@ export function BuyBox({
                       'relative block h-9 w-9 overflow-hidden rounded-full border border-slate-300',
                       soldOut && 'opacity-60',
                     )}
-                    style={{ backgroundColor: option.hex }}
+                    style={{ background: option.swatch }}
                   >
                     {soldOut && (
                       // Red diagonal line marks an out-of-stock colour
