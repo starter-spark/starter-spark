@@ -48,11 +48,11 @@ export interface RevealLayout {
   aspect: number
 }
 
-/** the film's timing (brand/hero/story.py in the CAD repo: DURATION and FOLD_AT) */
+/** the film's timing (brand/hero/cut.py in the CAD repo: DURATION and FOLD_AT) */
 export const FILM = {
-  duration: 21,
+  duration: 23.5,
   /** the reveal starts here, while the last shot is still playing */
-  foldAt: 17.6,
+  foldAt: 20.5,
   /** the reveal's length in seconds (p runs 0 to 1 over it) */
   reveal: 5.6,
 }
