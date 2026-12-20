@@ -342,11 +342,12 @@ export function BuyBox({
                       <span className="absolute left-1/2 top-1/2 h-0.5 w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-600" />
                     )}
                   </span>
-                  {/* Colour name in a dark label on hover or keyboard focus */}
+                  {/* Colour name in a dark speech bubble under the dot, on hover or keyboard focus */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity group-hover/swatch:opacity-100 group-focus-visible/swatch:opacity-100"
+                    className="pointer-events-none absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow transition-opacity group-hover/swatch:opacity-100 group-focus-visible/swatch:opacity-100"
                   >
+                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-x-[6px] border-b-[6px] border-x-transparent border-b-slate-900" />
                     {label}
                   </span>
                 </button>
