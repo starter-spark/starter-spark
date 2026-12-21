@@ -13,6 +13,21 @@ export const HERO_FILM = {
   poster: '/videos/hero/starterspark-hero-1080p-poster.jpg',
 }
 
+/** classes for a piece of the hero copy that fades up into place */
+function fadeUp(visible: boolean, delay?: string) {
+  return cn(
+    'transition-[opacity,transform] duration-1000 ease-out motion-reduce:transition-none',
+    visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
+    visible && delay,
+  )
+}
+
+/** "Smart kits. Zero stress." -> ["Smart kits.", "Zero stress."]: the second sentence comes up a second later */
+function splitHeadline(headline: string): [string, string] {
+  const m = /^(.+?[.!?])\s+(.+)$/.exec(headline)
+  return m ? [m[1], m[2]] : [headline, '']
+}
+
 interface HeroFilmProps {
   headline: string
   ctaPrimary: string
@@ -20,7 +35,8 @@ interface HeroFilmProps {
 }
 
 /**
- * The homepage hero: a silent film of the kits loops on white, with the headline and buttons fading up below it after two seconds or on the first scroll.
+ * The homepage hero: a silent film of the kits loops on white, with the headline fading up below it after two seconds or on the first
+ * scroll (its second sentence and the buttons a second later).
  * Reduced motion shows the poster still instead.
  */
 export function HeroFilm({
@@ -33,6 +49,7 @@ export function HeroFilm({
   // the headline and buttons fade up after the film has played for two seconds, or as soon as the visitor scrolls
   const [shown, setShown] = useState(false)
   const visible = shown || reduced
+  const [first, rest] = splitHeadline(headline)
 
   useEffect(() => {
     if (reduced) return
@@ -80,16 +97,26 @@ export function HeroFilm({
           aria-hidden="true"
         />
       </div>
-      <div
-        className={cn(
-          'flex flex-col items-center px-6 pb-14 pt-6 text-center transition-[opacity,transform] duration-1000 ease-out sm:pt-8 motion-reduce:transition-none',
-          visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
-        )}
-      >
+      <div className="flex flex-col items-center px-6 pb-14 pt-6 text-center sm:pt-8">
         <h1 className="max-w-4xl text-balance font-sans text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-          {headline}
+          <span className={cn('inline-block', fadeUp(visible))}>{first}</span>
+          {rest && (
+            <>
+              {' '}
+              <span
+                className={cn('inline-block', fadeUp(visible, 'delay-1000'))}
+              >
+                {rest}
+              </span>
+            </>
+          )}
         </h1>
-        <div className="mt-8 flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
+        <div
+          className={cn(
+            'mt-8 flex w-full flex-col gap-4 sm:w-auto sm:flex-row',
+            fadeUp(visible, rest ? 'delay-1000' : undefined),
+          )}
+        >
           <Button
             asChild
             size="lg"
