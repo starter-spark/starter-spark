@@ -39,7 +39,8 @@ const thumbBaseClass =
 const thumbActiveClass = 'border-cyan-700 ring-2 ring-cyan-700/20'
 const thumbInactiveClass = 'border-slate-200 hover:border-slate-300'
 const AUTO_ROTATE_MS = 10_000
-const FADE_MS = 700
+const SLIDE_MS = 600
+const SLIDE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 // An image index, or the video
 type SlideKey = number | 'video'
@@ -130,7 +131,7 @@ export function ProductGallery({
     }
   }, [advance, rotating, view])
 
-  // Keep the old slide underneath while the new one fades in
+  // Keep the old slide on screen while it slides out and the new one slides in
   const currentKey: SlideKey | null =
     view === 'video' && videoUrl
       ? 'video'
@@ -139,7 +140,23 @@ export function ProductGallery({
         : null
   const [shownKey, setShownKey] = useState<SlideKey | null>(currentKey)
   const [prevKey, setPrevKey] = useState<SlideKey | null>(null)
+  // 1 slides left (next), -1 slides right (previous)
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const slideOrder = (key: SlideKey) => (key === 'video' ? imageCount : key)
   if (currentKey !== shownKey) {
+    if (currentKey !== null && shownKey !== null) {
+      const from = slideOrder(shownKey)
+      const to = slideOrder(currentKey)
+      const last = slideCount - 1
+      // Wrapping from the last slide to the first still moves forward
+      const forward =
+        from === last && to === 0
+          ? true
+          : from === 0 && to === last
+            ? false
+            : to > from
+      setDirection(forward ? 1 : -1)
+    }
     setPrevKey(shownKey)
     setShownKey(currentKey)
   }
@@ -147,16 +164,14 @@ export function ProductGallery({
     if (prevKey === null) return
     const timer = setTimeout(() => {
       setPrevKey(null)
-    }, FADE_MS)
+    }, SLIDE_MS)
     return () => {
       clearTimeout(timer)
     }
   }, [prevKey, currentKey])
-  const slideOrder = (key: SlideKey) => (key === 'video' ? imageCount : key)
   const layerKeys = [prevKey, currentKey]
     .filter(
-      (key, i, all): key is SlideKey =>
-        key !== null && all.indexOf(key) === i,
+      (key, i, all): key is SlideKey => key !== null && all.indexOf(key) === i,
     )
     .sort((a, b) => slideOrder(a) - slideOrder(b))
 
@@ -227,9 +242,24 @@ export function ProductGallery({
                   isCurrent ? 'z-10' : 'z-0 pointer-events-none',
                   isCurrent &&
                     prevKey !== null &&
-                    'motion-safe:animate-in motion-safe:fade-in',
+                    cn(
+                      'motion-safe:animate-in',
+                      direction === 1
+                        ? 'slide-in-from-right'
+                        : 'slide-in-from-left',
+                    ),
+                  !isCurrent &&
+                    cn(
+                      'motion-safe:animate-out fill-mode-forwards',
+                      direction === 1
+                        ? 'slide-out-to-left'
+                        : 'slide-out-to-right',
+                    ),
                 )}
-                style={{ animationDuration: `${FADE_MS}ms` }}
+                style={{
+                  animationDuration: `${SLIDE_MS}ms`,
+                  animationTimingFunction: SLIDE_EASE,
+                }}
                 aria-hidden={!isCurrent}
               >
                 {key === 'video' ? (
@@ -333,6 +363,34 @@ export function ProductGallery({
           <ImageFallback label={productName} />
         )}
 
+        {/* Load the neighbouring photos early so they are ready to slide in */}
+        {view !== '3d' && imageCount > 1 && (
+          <div
+            className="pointer-events-none invisible absolute inset-0 -z-10"
+            aria-hidden="true"
+          >
+            {[
+              ...new Set([
+                (displayImageIndex + 1) % imageCount,
+                (displayImageIndex - 1 + imageCount) % imageCount,
+              ]),
+            ].map((idx) => {
+              const src = images.at(idx)
+              return src ? (
+                <ProductImage
+                  key={src}
+                  src={src}
+                  alt=""
+                  sizes="(max-width: 1024px) 100vw, 60vw"
+                  quality={95}
+                  loading="eager"
+                  wrapperClassName="absolute inset-0"
+                />
+              ) : null
+            })}
+          </div>
+        )}
+
         {/* On-page navigation (image view only) */}
         {view === 'images' && images.length > 1 && (
           <>
@@ -374,9 +432,7 @@ export function ProductGallery({
               }}
               className={cn(
                 `${thumbBaseClass} bg-slate-50`,
-                view === '3d'
-                  ? thumbActiveClass
-                  : thumbInactiveClass,
+                view === '3d' ? thumbActiveClass : thumbInactiveClass,
               )}
               aria-label="View 3D model"
             >
