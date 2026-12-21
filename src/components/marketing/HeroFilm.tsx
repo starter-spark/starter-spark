@@ -59,6 +59,11 @@ export function HeroFilm({
           <source src={HERO_FILM.webm} type='video/webm; codecs="vp9"' />
           <source src={HERO_FILM.mp4} type="video/mp4" />
         </video>
+        {/* a white feather on every edge, so kits cropped by the frame fade into the page instead of being cut off */}
+        <div
+          className="pointer-events-none absolute inset-0 [background:linear-gradient(to_bottom,#fff,transparent_12%,transparent_82%,#fff),linear-gradient(to_right,#fff,transparent_7%,transparent_93%,#fff)]"
+          aria-hidden="true"
+        />
       </div>
       <div className="flex flex-col items-center px-6 pb-14 pt-6 text-center sm:pt-8">
         <h1 className="max-w-4xl text-balance font-sans text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
