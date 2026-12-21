@@ -16,6 +16,9 @@ import {
   Star,
   Loader2,
   Trash2,
+  ArrowLeft,
+  ArrowRight,
+  ArrowDownAZ,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { randomId } from '@/lib/random-id'
@@ -312,6 +315,10 @@ export function MediaUploader({
     onChange(newMedia)
   }
 
+  // Gallery order follows the list order; sort_order is rewritten to match
+  const withOrder = (list: MediaItem[]) =>
+    list.map((m, i) => ({ ...m, sort_order: i }))
+
   const handleSetPrimary = (index: number) => {
     const item = media.at(index)
     if (!item) return
@@ -321,7 +328,45 @@ export function MediaUploader({
       ...m,
       is_primary: m.type === 'image' ? i === index : m.is_primary,
     }))
-    onChange(newMedia)
+    // The primary photo also leads the shop gallery
+    const firstImage = newMedia.findIndex((m) => m.type === 'image')
+    if (firstImage !== -1 && firstImage !== index) {
+      const [primary] = newMedia.splice(index, 1)
+      newMedia.splice(firstImage, 0, primary)
+    }
+    onChange(withOrder(newMedia))
+  }
+
+  const handleMoveImage = (index: number, by: -1 | 1) => {
+    const item = media.at(index)
+    if (!item) return
+    // Swap with the neighbouring image, skipping other media types
+    let target = index + by
+    while (
+      target >= 0 &&
+      target < media.length &&
+      media[target].type !== 'image'
+    ) {
+      target += by
+    }
+    if (target < 0 || target >= media.length) return
+    const next = [...media]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    onChange(withOrder(next))
+  }
+
+  const handleSortImagesByName = () => {
+    const imageItems = media
+      .filter((m) => m.type === 'image')
+      .sort((a, b) =>
+        (a.filename || a.url).localeCompare(b.filename || b.url, undefined, {
+          numeric: true,
+        }),
+      )
+    let i = 0
+    onChange(
+      withOrder(media.map((m) => (m.type === 'image' ? imageItems[i++] : m))),
+    )
   }
 
   const handleAltTextChange = (index: number, altText: string) => {
@@ -386,11 +431,28 @@ export function MediaUploader({
       {/* Images Section */}
       {images.length > 0 && (
         <div className="space-y-3">
-          <Label className="text-sm font-medium text-slate-700">
-            Images ({images.length})
-          </Label>
+          <div className="flex items-center justify-between gap-4">
+            <Label className="text-sm font-medium text-slate-700">
+              Images ({images.length})
+            </Label>
+            {images.length > 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSortImagesByName}
+              >
+                <ArrowDownAZ className="mr-1 h-3 w-3" />
+                Sort by file name
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            The shop shows photos in this order. Use the arrows to move one,
+            then Save.
+          </p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            {images.map((item) => {
+            {images.map((item, imageIndex) => {
               const originalIndex = media.indexOf(item)
               return (
                 <Card key={item.url} className="group relative overflow-hidden">
@@ -428,6 +490,37 @@ export function MediaUploader({
                           onClick={() => void handleRemove(originalIndex)}
                         >
                           <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                      <div className="absolute bottom-2 left-2 right-2 flex justify-between opacity-0 transition-opacity group-hover:opacity-100">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-7 w-7"
+                          disabled={imageIndex === 0}
+                          aria-label="Move image earlier"
+                          onClick={() => {
+                            handleMoveImage(originalIndex, -1)
+                          }}
+                        >
+                          <ArrowLeft className="h-3 w-3" />
+                        </Button>
+                        <span className="self-center rounded bg-black/60 px-1.5 py-0.5 font-mono text-xs text-white">
+                          {imageIndex + 1}
+                        </span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-7 w-7"
+                          disabled={imageIndex === images.length - 1}
+                          aria-label="Move image later"
+                          onClick={() => {
+                            handleMoveImage(originalIndex, 1)
+                          }}
+                        >
+                          <ArrowRight className="h-3 w-3" />
                         </Button>
                       </div>
                     </div>
