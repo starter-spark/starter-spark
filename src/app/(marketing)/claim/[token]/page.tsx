@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { Button } from '@/components/ui/button'
 import {
@@ -116,7 +117,7 @@ export default async function ClaimPage({ params }: ClaimPageProps) {
               </h2>
               {product?.description && (
                 <p className="text-sm text-slate-600 mb-4">
-                  {product.description}
+                  {stripMarkdown(product.description)}
                 </p>
               )}
               <div className="flex items-center gap-2 text-sm text-slate-500 font-mono">
@@ -168,7 +169,7 @@ export default async function ClaimPage({ params }: ClaimPageProps) {
             </h2>
             {product?.description && (
               <p className="text-sm text-slate-600 mb-4">
-                {product.description}
+                {stripMarkdown(product.description)}
               </p>
             )}
             <div className="flex items-center gap-2 text-sm text-slate-500 font-mono">

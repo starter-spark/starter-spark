@@ -1,4 +1,5 @@
 import { createPublicClient } from '@/lib/supabase/public'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { ProductGallery, BuyBox, ProductTabs } from '@/components/commerce'
@@ -101,7 +102,7 @@ export async function generateMetadata({
     media.find((m) => m.type === 'image')?.url
 
   const title = product.name
-  const description = product.description?.slice(0, 160) || ''
+  const description = stripMarkdown(product.description).slice(0, 160)
 
   // Build OG image URL with product info
   const ogParams = new URLSearchParams({
@@ -385,7 +386,7 @@ export default async function ProductDetailPage({
   // Generate structured data for SEO
   const productSchema = getProductSchema({
     name: product.name,
-    description: product.description || '',
+    description: stripMarkdown(product.description),
     price,
     slug,
     inStock,

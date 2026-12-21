@@ -14,6 +14,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { FilamentColorEditor } from '@/components/admin/FilamentColorEditor'
 import { KitContentsEditor } from '@/components/admin/KitContentsEditor'
+import { ProductDescription } from '@/components/commerce/ProductDescription'
 import {
   type IncludedItem,
   INCLUDED_ITEMS_KEY,
@@ -187,8 +188,21 @@ export function NewProductForm() {
               onChange={(e) => {
                 setDescription(e.target.value)
               }}
-              className="min-h-[100px]"
+              className="min-h-[140px]"
             />
+            <p className="text-xs text-slate-500">
+              Supports **bold**, *italic*, [links](https://…) and - lists. Each
+              new line starts a new line on the shop page; leave a blank line
+              for a new paragraph.
+            </p>
+            {description.trim() && (
+              <div className="rounded border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-2 text-xs font-medium text-slate-500">
+                  Preview
+                </p>
+                <ProductDescription text={description} className="text-base" />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

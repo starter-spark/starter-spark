@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table'
 import { FileDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ProductDescription } from '@/components/commerce/ProductDescription'
 import { ProductReviewsTab } from '@/features/reviews/components/ProductReviewsTab'
 import type { ReviewListItem, UserReview } from '@/features/reviews/types'
 import { useEffect, useState } from 'react'
@@ -126,11 +127,7 @@ export function ProductTabs({
       {/* Overview Tab */}
       <TabsContent value="overview" className="pt-8">
         <div className="max-w-3xl">
-          <div className="prose prose-slate max-w-none">
-            <p className="text-lg text-slate-600 leading-relaxed">
-              {description}
-            </p>
-          </div>
+          <ProductDescription text={description} />
 
           {/* Learning Outcomes */}
           {learningOutcomes.length > 0 && (
