@@ -2,8 +2,9 @@
 
 import { Button } from '@/components/ui/button'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
+import { cn } from '@/lib/utils'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** the silent hero film (rendered from brand/hero in the CAD repo); it loops */
 export const HERO_FILM = {
@@ -19,7 +20,7 @@ interface HeroFilmProps {
 }
 
 /**
- * The homepage hero: a silent film of the kits loops on white, with the headline and buttons below it.
+ * The homepage hero: a silent film of the kits loops on white, with the headline and buttons fading up below it after two seconds or on the first scroll.
  * Reduced motion shows the poster still instead.
  */
 export function HeroFilm({
@@ -29,6 +30,20 @@ export function HeroFilm({
 }: HeroFilmProps) {
   const reduced = useReducedMotion()
   const videoRef = useRef<HTMLVideoElement>(null)
+  // the headline and buttons fade up after the film has played for two seconds, or as soon as the visitor scrolls
+  const [shown, setShown] = useState(false)
+  const visible = shown || reduced
+
+  useEffect(() => {
+    if (reduced) return
+    const show = () => setShown(true)
+    const id = window.setTimeout(show, 2000)
+    window.addEventListener('scroll', show, { once: true, passive: true })
+    return () => {
+      window.clearTimeout(id)
+      window.removeEventListener('scroll', show)
+    }
+  }, [reduced])
 
   useEffect(() => {
     const v = videoRef.current
@@ -59,13 +74,18 @@ export function HeroFilm({
           <source src={HERO_FILM.webm} type='video/webm; codecs="vp9"' />
           <source src={HERO_FILM.mp4} type="video/mp4" />
         </video>
-        {/* a white feather on every edge, so kits cropped by the frame fade into the page instead of being cut off */}
+        {/* a white feather along the bottom, so the film fades into the page */}
         <div
-          className="pointer-events-none absolute inset-0 [background:linear-gradient(to_bottom,#fff,transparent_12%,transparent_82%,#fff),linear-gradient(to_right,#fff,transparent_7%,transparent_93%,#fff)]"
+          className="pointer-events-none absolute inset-0 [background:linear-gradient(to_bottom,transparent_72%,#fff)]"
           aria-hidden="true"
         />
       </div>
-      <div className="flex flex-col items-center px-6 pb-14 pt-6 text-center sm:pt-8">
+      <div
+        className={cn(
+          'flex flex-col items-center px-6 pb-14 pt-6 text-center transition-[opacity,transform] duration-1000 ease-out sm:pt-8 motion-reduce:transition-none',
+          visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
+        )}
+      >
         <h1 className="max-w-4xl text-balance font-sans text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
           {headline}
         </h1>
