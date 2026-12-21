@@ -1,4 +1,5 @@
 import { createPublicClient } from '@/lib/supabase/public'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { ProductGallery, BuyBox, ProductTabs } from '@/components/commerce'
@@ -16,10 +17,18 @@ import { siteConfig } from '@/config/site'
 import { getContent } from '@/lib/content'
 import { resolveParams, type MaybePromise } from '@/lib/next-params'
 import type { Json } from '@/lib/supabase/database.types'
-import type { ReviewAuthor, ReviewListItem, UserReview } from '@/features/reviews/types'
+import type {
+  ReviewAuthor,
+  ReviewListItem,
+  UserReview,
+} from '@/features/reviews/types'
 import { computeReviewSummary } from '@/features/reviews/summary'
 import { getTechnicalSpecs } from '@/lib/product-specs'
 import { getFilamentColors } from '@/lib/filament-colors'
+import {
+  sanitizeIncludedItems,
+  sanitizeLearningOutcomes,
+} from '@/lib/kit-contents'
 
 // Type for product specs JSONB
 interface ProductSpecs {
@@ -93,7 +102,7 @@ export async function generateMetadata({
     media.find((m) => m.type === 'image')?.url
 
   const title = product.name
-  const description = product.description?.slice(0, 160) || ''
+  const description = stripMarkdown(product.description).slice(0, 160)
 
   // Build OG image URL with product info
   const ogParams = new URLSearchParams({
@@ -222,8 +231,8 @@ export default async function ProductDetailPage({
     : !hasOutOfStockTag && (specs?.inStock ?? true)
 
   // Extract data from specs with defaults (modelPath now handled after media extraction)
-  const learningOutcomes = specs?.learningOutcomes || []
-  const includedItems = specs?.includedItems || []
+  const learningOutcomes = sanitizeLearningOutcomes(specs?.learningOutcomes)
+  const includedItems = sanitizeIncludedItems(specs?.includedItems)
   const technicalSpecs = getTechnicalSpecs(product.specs)
   const price = product.price_cents / 100
   const originalPrice = product.original_price_cents
@@ -296,18 +305,22 @@ export default async function ProductDetailPage({
     if (!canReview && user.email) {
       const emails = Array.from(new Set([user.email, user.email.toLowerCase()]))
       for (const email of emails) {
-        const { data: pendingPurchase, error: pendingError } = await supabaseAdmin
-          .from('licenses')
-          .select('id')
-          .eq('product_id', product.id)
-          .eq('source', 'online_purchase')
-          .eq('status', 'pending')
-          .is('owner_id', null)
-          .eq('customer_email', email)
-          .limit(1)
+        const { data: pendingPurchase, error: pendingError } =
+          await supabaseAdmin
+            .from('licenses')
+            .select('id')
+            .eq('product_id', product.id)
+            .eq('source', 'online_purchase')
+            .eq('status', 'pending')
+            .is('owner_id', null)
+            .eq('customer_email', email)
+            .limit(1)
 
         if (pendingError) {
-          console.error('Error checking pending purchase license:', pendingError)
+          console.error(
+            'Error checking pending purchase license:',
+            pendingError,
+          )
           continue
         }
         if (pendingPurchase && pendingPurchase.length > 0) {
@@ -351,7 +364,8 @@ export default async function ProductDetailPage({
   }
 
   const reviews: ReviewListItem[] = (reviewRows || []).map((row) => {
-    const author = (row as unknown as { author?: ReviewAuthor | null }).author ?? null
+    const author =
+      (row as unknown as { author?: ReviewAuthor | null }).author ?? null
 
     return {
       id: row.id,
@@ -372,7 +386,7 @@ export default async function ProductDetailPage({
   // Generate structured data for SEO
   const productSchema = getProductSchema({
     name: product.name,
-    description: product.description || '',
+    description: stripMarkdown(product.description),
     price,
     slug,
     inStock,

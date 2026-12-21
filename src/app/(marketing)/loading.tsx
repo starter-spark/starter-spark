@@ -1,39 +1,12 @@
 import { LoadingBlock } from '@/components/loading'
 
 export function HeroSkeleton() {
+  // the hero film starts on a plain white frame, so its placeholder is the same white stage
   return (
-    <section className="relative min-h-screen flex flex-col lg:flex-row items-center pt-20 lg:pt-0 overflow-hidden bg-slate-50 border-b border-slate-200">
-      <div className="w-full lg:w-1/2 px-6 lg:px-20 z-10 flex flex-col justify-center h-full space-y-8">
-        <div className="space-y-4">
-          <LoadingBlock className="h-4 w-48" tone="strong" />
-          <div className="space-y-3">
-            <LoadingBlock className="h-12 w-full max-w-xl" tone="strong" />
-            <LoadingBlock className="h-12 w-4/5 max-w-lg" tone="strong" />
-          </div>
-          <div className="space-y-2">
-            <LoadingBlock className="h-5 w-full max-w-lg" tone="soft" />
-            <LoadingBlock className="h-5 w-11/12 max-w-md" tone="soft" />
-          </div>
-          <LoadingBlock className="h-4 w-64" tone="soft" />
-        </div>
-        <div className="flex w-full flex-col gap-4 sm:flex-row sm:w-auto">
-          <LoadingBlock className="h-14 w-full sm:w-48 rounded-none" tone="strong" />
-          <LoadingBlock className="h-14 w-full sm:w-56 rounded-none" tone="soft" />
-        </div>
-      </div>
-
-      <div className="w-full lg:w-1/2 h-[60vh] lg:h-screen relative flex items-center justify-center">
-        <div className="absolute inset-[10%] border border-slate-200 pointer-events-none">
-          <div className="absolute top-0 left-0 w-4 h-4 border-t border-l border-slate-200" />
-          <div className="absolute top-0 right-0 w-4 h-4 border-t border-r border-slate-200" />
-          <div className="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-slate-200" />
-          <div className="absolute bottom-0 right-0 w-4 h-4 border-b border-r border-slate-200" />
-        </div>
-        <div className="relative w-[70%] max-w-md aspect-square bg-white border border-slate-200">
-          <LoadingBlock className="absolute inset-0" tone="soft" />
-        </div>
-      </div>
-    </section>
+    <section
+      aria-hidden="true"
+      className="relative h-[calc(100svh-4rem)] bg-white"
+    />
   )
 }
 
@@ -146,7 +119,10 @@ export function LearningPreviewSkeleton() {
                 <LoadingBlock className="h-3 w-2/3" tone="deep" />
                 <LoadingBlock className="h-3 w-1/2" tone="deep" />
               </div>
-              <LoadingBlock className="absolute bottom-3 right-3 h-5 w-36" tone="deep" />
+              <LoadingBlock
+                className="absolute bottom-3 right-3 h-5 w-36"
+                tone="deep"
+              />
             </div>
           </div>
 
@@ -262,7 +238,10 @@ export function EventsPreviewSkeleton() {
             </div>
             <div className="space-y-4">
               {Array.from({ length: 2 }, (_, i) => (
-                <div key={i} className="bg-white border border-slate-200 rounded p-4">
+                <div
+                  key={i}
+                  className="bg-white border border-slate-200 rounded p-4"
+                >
                   <div className="flex items-start justify-between mb-3">
                     <div className="space-y-2">
                       <LoadingBlock className="h-4 w-24" tone="soft" />
@@ -289,7 +268,10 @@ export function EventsPreviewSkeleton() {
             </div>
             <div className="space-y-4">
               {Array.from({ length: 2 }, (_, i) => (
-                <div key={i} className="bg-white border border-slate-200 rounded p-4">
+                <div
+                  key={i}
+                  className="bg-white border border-slate-200 rounded p-4"
+                >
                   <div className="flex gap-4">
                     <div className="min-w-[40px] space-y-2">
                       <LoadingBlock className="h-4 w-10" tone="soft" />

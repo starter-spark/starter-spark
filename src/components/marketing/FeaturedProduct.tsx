@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { ProductSpotlightSection } from './ProductSpotlight'
 import { getProductSchema, jsonLdScript } from '@/lib/structured-data'
 import { headers } from 'next/headers'
@@ -93,7 +94,7 @@ export async function FeaturedProduct() {
 
   const productSchema = getProductSchema({
     name: product.name,
-    description: product.description || '',
+    description: stripMarkdown(product.description),
     price: product.price_cents / 100,
     slug: product.slug,
     sku: product.slug,
@@ -113,8 +114,12 @@ export async function FeaturedProduct() {
       console.error('Failed to fetch featured product reviews:', ratingsError)
     } else {
       const total = ratingRows?.length ?? 0
-      const sum = (ratingRows ?? []).reduce((acc, row) => acc + (row.rating ?? 0), 0)
-      reviewSummary = total > 0 ? { total, average: sum / total } : { total: 0, average: 0 }
+      const sum = (ratingRows ?? []).reduce(
+        (acc, row) => acc + (row.rating ?? 0),
+        0,
+      )
+      reviewSummary =
+        total > 0 ? { total, average: sum / total } : { total: 0, average: 0 }
     }
   } catch (error) {
     console.error('Failed to fetch featured product review summary:', error)
@@ -130,7 +135,9 @@ export async function FeaturedProduct() {
         product={{
           name: product.name,
           slug: product.slug,
-          description: product.description,
+          description: product.description
+            ? stripMarkdown(product.description)
+            : null,
           priceCents: product.price_cents,
           images,
           videoUrl,

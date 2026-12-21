@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table'
 import { FileDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ProductDescription } from '@/components/commerce/ProductDescription'
 import { ProductReviewsTab } from '@/features/reviews/components/ProductReviewsTab'
 import type { ReviewListItem, UserReview } from '@/features/reviews/types'
 import { useEffect, useState } from 'react'
@@ -83,7 +84,9 @@ export function ProductTabs({
 
   const tabItems = [
     { value: 'overview', label: 'Overview' },
-    { value: 'included', label: "What's Included" },
+    ...(includedItems.length > 0
+      ? [{ value: 'included', label: "What's Included" }]
+      : []),
     { value: 'specs', label: 'Technical Specs' },
     ...(hasReviewsTab
       ? [
@@ -124,30 +127,28 @@ export function ProductTabs({
       {/* Overview Tab */}
       <TabsContent value="overview" className="pt-8">
         <div className="max-w-3xl">
-          <div className="prose prose-slate max-w-none">
-            <p className="text-lg text-slate-600 leading-relaxed">
-              {description}
-            </p>
-          </div>
+          <ProductDescription text={description} />
 
           {/* Learning Outcomes */}
-          <div className="mt-8">
-            <p className="font-mono text-lg font-semibold text-slate-900 mb-4">
-              What You&apos;ll Learn
-            </p>
-            <ul className="space-y-3">
-              {learningOutcomes.map((outcome, idx) => (
-                <li key={idx} className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded bg-cyan-50 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-cyan-700 font-mono text-xs">
-                      {idx + 1}
-                    </span>
-                  </div>
-                  <span className="text-slate-700">{outcome}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {learningOutcomes.length > 0 && (
+            <div className="mt-8">
+              <p className="font-mono text-lg font-semibold text-slate-900 mb-4">
+                What You&apos;ll Learn
+              </p>
+              <ul className="space-y-3">
+                {learningOutcomes.map((outcome, idx) => (
+                  <li key={idx} className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded bg-cyan-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="text-cyan-700 font-mono text-xs">
+                        {idx + 1}
+                      </span>
+                    </div>
+                    <span className="text-slate-700">{outcome}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Quick Stats */}
           <div className="mt-8 grid grid-cols-3 gap-4">
@@ -165,67 +166,43 @@ export function ProductTabs({
       </TabsContent>
 
       {/* What's Included Tab */}
-      <TabsContent value="included" className="pt-8">
-        <div className="max-w-4xl">
-          {/* Knolling Photo Placeholder */}
-          <div className="relative aspect-[2/1] mb-8 bg-slate-50 rounded border border-slate-200 overflow-hidden">
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className="w-20 h-20 mb-4 rounded-full bg-slate-200 flex items-center justify-center">
-                <svg
-                  className="w-10 h-10 text-slate-600"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-              </div>
-              <p className="text-slate-700 font-mono text-sm">Knolling Photo</p>
-              <p className="text-slate-700 text-xs mt-1">
-                All components laid flat
-              </p>
-            </div>
-          </div>
-
-          {/* Inventory Table */}
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="font-mono text-slate-700 w-20">
-                  Qty
-                </TableHead>
-                <TableHead className="font-mono text-slate-700">
-                  Component
-                </TableHead>
-                <TableHead className="font-mono text-slate-700">
-                  Description
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {includedItems.map((item, idx) => (
-                <TableRow key={idx}>
-                  <TableCell className="font-mono text-slate-900">
-                    {item.quantity}×
-                  </TableCell>
-                  <TableCell className="font-medium text-slate-900">
-                    {item.name}
-                  </TableCell>
-                  <TableCell className="text-slate-700">
-                    {item.description}
-                  </TableCell>
+      {includedItems.length > 0 && (
+        <TabsContent value="included" className="pt-8">
+          <div className="max-w-4xl">
+            {/* Inventory Table */}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-mono text-slate-700 w-20">
+                    Qty
+                  </TableHead>
+                  <TableHead className="font-mono text-slate-700">
+                    Component
+                  </TableHead>
+                  <TableHead className="font-mono text-slate-700">
+                    Description
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </TabsContent>
+              </TableHeader>
+              <TableBody>
+                {includedItems.map((item, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="font-mono text-slate-900">
+                      {item.quantity}×
+                    </TableCell>
+                    <TableCell className="font-medium text-slate-900">
+                      {item.name}
+                    </TableCell>
+                    <TableCell className="text-slate-700">
+                      {item.description}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+      )}
 
       {/* Reviews Tab */}
       {reviews && (
@@ -246,20 +223,20 @@ export function ProductTabs({
 
       {/* Technical Specs Tab */}
       <TabsContent value="specs" className="pt-8">
-        <div className="max-w-2xl">
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
-            {specs.map((spec, idx) => (
+        <div className="max-w-3xl">
+          <dl className="divide-y divide-slate-100 rounded border border-slate-200 bg-white">
+            {specs.map((spec) => (
               <div
                 key={spec.label}
-                className={`flex justify-between p-4 ${
-                  idx === specs.length - 1 ? '' : 'border-b border-slate-100'
-                }`}
+                className="grid gap-1 px-5 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6"
               >
-                <span className="text-slate-700">{spec.label}</span>
-                <span className="font-mono text-slate-900">{spec.value}</span>
+                <dt className="font-mono text-xs uppercase tracking-wide text-slate-500 sm:pt-0.5">
+                  {spec.label}
+                </dt>
+                <dd className="text-slate-900 leading-relaxed">{spec.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
 
           {/* Download Datasheet */}
           {datasheetUrl && (

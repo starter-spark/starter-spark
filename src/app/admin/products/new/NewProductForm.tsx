@@ -13,6 +13,15 @@ import {
 } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { FilamentColorEditor } from '@/components/admin/FilamentColorEditor'
+import { KitContentsEditor } from '@/components/admin/KitContentsEditor'
+import { ProductDescription } from '@/components/commerce/ProductDescription'
+import {
+  type IncludedItem,
+  INCLUDED_ITEMS_KEY,
+  LEARNING_OUTCOMES_KEY,
+  sanitizeIncludedItems,
+  sanitizeLearningOutcomes,
+} from '@/lib/kit-contents'
 import {
   FILAMENT_COLORS_KEY,
   type FilamentColorEntry,
@@ -38,9 +47,9 @@ export function NewProductForm() {
   const [priceCents, setPriceCents] = useState(0)
   const [stripePriceId, setStripePriceId] = useState('')
   const [specs, setSpecs] = useState<{ key: string; value: string }[]>([])
-  const [filamentColors, setFilamentColors] = useState<FilamentColorEntry[]>(
-    [],
-  )
+  const [includedItems, setIncludedItems] = useState<IncludedItem[]>([])
+  const [learningOutcomes, setLearningOutcomes] = useState<string[]>([])
+  const [filamentColors, setFilamentColors] = useState<FilamentColorEntry[]>([])
 
   // Auto-generate slug from name
   const generateSlug = (name: string) => {
@@ -92,6 +101,10 @@ export function NewProductForm() {
     }
     const colors = sanitizeFilamentColors(filamentColors)
     if (colors.length > 0) specsObject[FILAMENT_COLORS_KEY] = colors
+    const items = sanitizeIncludedItems(includedItems)
+    if (items.length > 0) specsObject[INCLUDED_ITEMS_KEY] = items
+    const outcomes = sanitizeLearningOutcomes(learningOutcomes)
+    if (outcomes.length > 0) specsObject[LEARNING_OUTCOMES_KEY] = outcomes
 
     startTransition(async () => {
       const result = await createProduct({
@@ -175,8 +188,21 @@ export function NewProductForm() {
               onChange={(e) => {
                 setDescription(e.target.value)
               }}
-              className="min-h-[100px]"
+              className="min-h-[140px]"
             />
+            <p className="text-xs text-slate-500">
+              Supports **bold**, *italic*, [links](https://…) and - lists. Each
+              new line starts a new line on the shop page; leave a blank line
+              for a new paragraph.
+            </p>
+            {description.trim() && (
+              <div className="rounded border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-2 text-xs font-medium text-slate-500">
+                  Preview
+                </p>
+                <ProductDescription text={description} className="text-base" />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -286,6 +312,13 @@ export function NewProductForm() {
       <FilamentColorEditor
         value={filamentColors}
         onChange={setFilamentColors}
+      />
+
+      <KitContentsEditor
+        includedItems={includedItems}
+        onIncludedItemsChange={setIncludedItems}
+        learningOutcomes={learningOutcomes}
+        onLearningOutcomesChange={setLearningOutcomes}
       />
 
       {/* Actions */}

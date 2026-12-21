@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { stripMarkdown } from '@/lib/markdown-text'
 import { Button } from '@/components/ui/button'
 import { Package, Key, LogIn } from 'lucide-react'
 import Link from 'next/link'
@@ -185,7 +186,9 @@ export default async function WorkshopPage({
           kitMap.set(product.slug, {
             slug: product.slug,
             name: product.name,
-            description: product.description,
+            description: product.description
+              ? stripMarkdown(product.description)
+              : null,
             quantity: 1,
             claimedAt: license.created_at,
           })
@@ -221,7 +224,9 @@ export default async function WorkshopPage({
           code: license.code,
           productName: product?.name || 'Unknown Kit',
           productSlug: product?.slug || '',
-          productDescription: product?.description || null,
+          productDescription: product?.description
+            ? stripMarkdown(product.description)
+            : null,
           purchasedAt: license.created_at || new Date().toISOString(),
         }
       })
