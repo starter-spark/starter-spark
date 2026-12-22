@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { CartSheet } from '@/components/commerce'
+import { Onboarding } from '@/components/onboarding/Onboarding'
 import { SiteBanner } from '@/components/layout/SiteBanner'
 import { createClient } from '@/lib/supabase/server'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,6 +23,17 @@ async function getUser() {
     .eq('id', user.id)
     .maybeSingle()
 
+  // Only onboarding uses this, and only when no name is saved yet.
+  let ownsKit = false
+  if (profile && !profile.full_name?.trim()) {
+    const { data: licenses } = await supabase
+      .from('licenses')
+      .select('id')
+      .eq('owner_id', user.id)
+      .limit(1)
+    ownsKit = !!licenses && licenses.length > 0
+  }
+
   return {
     id: user.id,
     email: user.email || '',
@@ -29,12 +41,22 @@ async function getUser() {
     avatar_url: profile?.avatar_url || null,
     avatar_seed: profile?.avatar_seed || null,
     role: profile?.role || null,
+    hasProfile: !!profile,
+    ownsKit,
   }
 }
 
 async function HeaderWithUser() {
   const user = await getUser()
-  return <Header user={user} />
+  return (
+    <>
+      <Header user={user} />
+      {/* No profile means the read failed, so we can't tell if a name is missing. */}
+      {user?.hasProfile && (
+        <Onboarding key={user.id} user={user} ownsKit={user.ownsKit} />
+      )}
+    </>
+  )
 }
 
 function HeaderSkeleton() {

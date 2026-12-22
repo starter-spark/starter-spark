@@ -46,7 +46,8 @@ export async function updateProfile(formData: FormData) {
     .from('profiles')
     .update({
       full_name: trimmedName || null,
-      avatar_seed: avatarSeed || null,
+      // The form has no picture field, so don't wipe the picture they chose.
+      ...(avatarSeed ? { avatar_seed: avatarSeed } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq('id', user.id)
