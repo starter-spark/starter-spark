@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { type NextRequest, NextResponse } from 'next/server'
 import { jsPDF } from 'jspdf'
-import { getContent } from '@/lib/content'
 import { isUuid } from '@/lib/uuid'
 import { rateLimit } from '@/lib/rate-limit'
 import { formatDate } from '@/lib/utils'
@@ -127,21 +126,18 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b - a)[0]
 
   // Get user profile for name
-  const { data: profileData } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('display_name, full_name')
+    .select('full_name')
     .eq('id', user.id)
     .maybeSingle()
 
-  const profile = profileData as {
-    display_name: string | null
-    full_name: string | null
-  } | null
+  if (profileError) {
+    console.error('Failed to fetch profile name for certificate:', profileError)
+  }
+
   const userName =
-    profile?.full_name ||
-    profile?.display_name ||
-    user.email?.split('@')[0] ||
-    'Learner'
+    profile?.full_name?.trim() || user.email?.split('@')[0] || 'Learner'
 
   // Generate certificate PDF
   const doc = new jsPDF({
@@ -224,17 +220,6 @@ export async function GET(request: NextRequest) {
   const completionDate = formatDate(completionTimestamp ?? Date.now())
   doc.setFontSize(12)
   doc.text(`Completed on ${completionDate}`, pageWidth / 2, 155, {
-    align: 'center',
-  })
-
-  // Footer (charity content)
-  const charityMessage = await getContent(
-    'global.charity.full',
-    '67% of every purchase supports Hawaii youth robotics education',
-  )
-  doc.setFontSize(9)
-  doc.setTextColor(148, 163, 184) // Slate 400
-  doc.text(charityMessage, pageWidth / 2, pageHeight - 20, {
     align: 'center',
   })
 
