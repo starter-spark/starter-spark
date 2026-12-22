@@ -26,7 +26,11 @@ function formatCode(value: string): string {
   return parts.join('-')
 }
 
-export function ClaimCodeForm() {
+interface ClaimCodeFormProps {
+  onClaimed?: () => void
+}
+
+export function ClaimCodeForm({ onClaimed }: ClaimCodeFormProps) {
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<ActionStatus>('idle')
   const [message, setMessage] = useState<string | undefined>(undefined)
@@ -72,6 +76,7 @@ export function ClaimCodeForm() {
         setStatus('success')
         setMessage(data.message ?? 'Kit claimed successfully!')
         setCode('')
+        onClaimed?.()
         if (refreshTimer.current) {
           clearTimeout(refreshTimer.current)
         }

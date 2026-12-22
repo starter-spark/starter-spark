@@ -31,6 +31,12 @@ import {
   Trash2,
   UserCog,
 } from 'lucide-react'
+import {
+  MAX_NAME_PART_LENGTH,
+  parseStudentName,
+  publicName,
+  type StudentName,
+} from '@/lib/student-name'
 import { updateProfile, deleteAccount } from './actions'
 import { AvatarUpload } from './AvatarUpload'
 
@@ -39,6 +45,7 @@ interface AccountSettingsProps {
     id: string
     email: string
     full_name: string | null
+    student_name: StudentName | null
     avatar_url: string | null
     avatar_seed: string | null
     role: string
@@ -59,6 +66,9 @@ export function AccountSettings({ user }: AccountSettingsProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1)
   const [confirmText, setConfirmText] = useState('')
+  const [firstName, setFirstName] = useState(user.student_name?.firstName ?? '')
+  const [lastName, setLastName] = useState(user.student_name?.lastName ?? '')
+  const parsedName = parseStudentName(firstName, lastName)
 
   const handleUpdateProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -163,7 +173,7 @@ export function AccountSettings({ user }: AccountSettingsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
-          <CardDescription>Your public profile information</CardDescription>
+          <CardDescription>Your profile information</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -185,16 +195,40 @@ export function AccountSettings({ user }: AccountSettingsProps) {
 
             {/* Name */}
             <div className="space-y-2">
-              <Label htmlFor="full_name">Display Name</Label>
-              <Input
-                id="full_name"
-                name="full_name"
-                defaultValue={user.full_name || ''}
-                placeholder="Your name"
-                maxLength={100}
-              />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="first_name">First Name</Label>
+                  <Input
+                    id="first_name"
+                    name="first_name"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => {
+                      setFirstName(e.target.value)
+                    }}
+                    maxLength={MAX_NAME_PART_LENGTH}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="last_name">Last Name</Label>
+                  <Input
+                    id="last_name"
+                    name="last_name"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(e) => {
+                      setLastName(e.target.value)
+                    }}
+                    maxLength={MAX_NAME_PART_LENGTH}
+                  />
+                </div>
+              </div>
               <p className="text-xs text-slate-500">
-                This is how your name appears on forum posts and comments.
+                Your full name goes on certificates. On the forum, people only
+                see{' '}
+                {'name' in parsedName
+                  ? publicName(parsedName.name)
+                  : 'your first name and last initial.'}
               </p>
             </div>
 
@@ -302,21 +336,27 @@ export function AccountSettings({ user }: AccountSettingsProps) {
       </Card>
 
       {/* Delete Account Dialog */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={(open) => {
-        if (!open) {
-          setShowDeleteDialog(false)
-          setDeleteStep(1)
-          setConfirmText('')
-        }
-      }}>
+      <AlertDialog
+        open={showDeleteDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowDeleteDialog(false)
+            setDeleteStep(1)
+            setConfirmText('')
+          }
+        }}
+      >
         <AlertDialogContent>
           {deleteStep === 1 ? (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-red-600">Delete Your Account?</AlertDialogTitle>
+                <AlertDialogTitle className="text-red-600">
+                  Delete Your Account?
+                </AlertDialogTitle>
                 <AlertDialogDescription className="space-y-2">
                   <span className="block">
-                    Are you absolutely sure you want to delete your account? This action cannot be undone.
+                    Are you absolutely sure you want to delete your account?
+                    This action cannot be undone.
                   </span>
                   <span className="block font-medium text-slate-700">
                     All your data will be permanently deleted, including:
@@ -344,9 +384,12 @@ export function AccountSettings({ user }: AccountSettingsProps) {
           ) : (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-red-600">Final Confirmation</AlertDialogTitle>
+                <AlertDialogTitle className="text-red-600">
+                  Final Confirmation
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  This is your final warning. Type <strong>DELETE</strong> below to permanently delete your account.
+                  This is your final warning. Type <strong>DELETE</strong> below
+                  to permanently delete your account.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="py-4">
@@ -358,7 +401,9 @@ export function AccountSettings({ user }: AccountSettingsProps) {
                 />
               </div>
               <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setDeleteStep(1)}>Back</AlertDialogCancel>
+                <AlertDialogCancel onClick={() => setDeleteStep(1)}>
+                  Back
+                </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => void handleDeleteConfirm()}
                   disabled={confirmText !== 'DELETE'}

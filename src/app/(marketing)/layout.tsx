@@ -2,7 +2,9 @@ import { Suspense } from 'react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { CartSheet } from '@/components/commerce'
+import { Onboarding } from '@/components/onboarding/Onboarding'
 import { SiteBanner } from '@/components/layout/SiteBanner'
+import { savedStudentName } from '@/lib/student-name'
 import { createClient } from '@/lib/supabase/server'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -22,6 +24,19 @@ async function getUser() {
     .eq('id', user.id)
     .maybeSingle()
 
+  const hasPrivateName = savedStudentName(user.user_metadata) !== null
+
+  // Only onboarding uses this, and only before the name is saved.
+  let ownsKit = false
+  if (profile && !hasPrivateName) {
+    const { data: licenses } = await supabase
+      .from('licenses')
+      .select('id')
+      .eq('owner_id', user.id)
+      .limit(1)
+    ownsKit = !!licenses && licenses.length > 0
+  }
+
   return {
     id: user.id,
     email: user.email || '',
@@ -29,12 +44,23 @@ async function getUser() {
     avatar_url: profile?.avatar_url || null,
     avatar_seed: profile?.avatar_seed || null,
     role: profile?.role || null,
+    hasProfile: !!profile,
+    hasPrivateName,
+    ownsKit,
   }
 }
 
 async function HeaderWithUser() {
   const user = await getUser()
-  return <Header user={user} />
+  return (
+    <>
+      <Header user={user} />
+      {/* No profile means the read failed, so there is nowhere to save answers. */}
+      {user?.hasProfile && (
+        <Onboarding key={user.id} user={user} ownsKit={user.ownsKit} />
+      )}
+    </>
+  )
 }
 
 function HeaderSkeleton() {

@@ -3,6 +3,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { rateLimitAction } from '@/lib/rate-limit'
+import { saveStudentName } from '@/lib/save-student-name'
+import { parseStudentName } from '@/lib/student-name'
 import { revalidatePath } from 'next/cache'
 
 const ALLOWED_AVATAR_TYPES = [
@@ -32,31 +34,16 @@ export async function updateProfile(formData: FormData) {
     }
   }
 
-  const fullName = formData.get('full_name') as string | null
-  const avatarSeed = formData.get('avatar_seed') as string | null
+  const parsed = parseStudentName(
+    formData.get('first_name'),
+    formData.get('last_name'),
+  )
+  if ('error' in parsed) return { error: parsed.error }
 
-  // Validate full name
-  const trimmedName = fullName?.trim()
-  if (trimmedName && trimmedName.length > 100) {
-    return { error: 'Name must be 100 characters or fewer.' }
-  }
+  const result = await saveStudentName(supabase, user.id, parsed.name)
+  if (result.error) return { error: result.error }
 
-  // Update the profile
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({
-      full_name: trimmedName || null,
-      avatar_seed: avatarSeed || null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', user.id)
-
-  if (updateError) {
-    console.error('Error updating profile:', updateError)
-    return { error: 'Failed to update profile. Please try again.' }
-  }
-
-  revalidatePath('/account')
+  revalidatePath('/', 'layout') // Refresh the name in the header too
   return { success: true }
 }
 

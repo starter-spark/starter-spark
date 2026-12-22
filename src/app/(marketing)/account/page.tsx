@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { savedStudentName } from '@/lib/student-name'
 import { AccountSettings } from './AccountSettings'
 
 export const metadata = {
@@ -36,6 +37,7 @@ export default async function AccountPage() {
     id: user.id,
     email: user.email || profile?.email || '',
     full_name: profile?.full_name || null,
+    student_name: savedStudentName(user.user_metadata),
     avatar_url: profile?.avatar_url || null,
     avatar_seed: profile?.avatar_seed || null,
     role: profile?.role || 'user',
