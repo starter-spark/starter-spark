@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { rateLimitAction } from '@/lib/rate-limit'
+import { saveStudentName } from '@/lib/save-student-name'
 import {
   parseOnboardingAnswers,
   type OnboardingAnswers,
@@ -31,14 +32,21 @@ export async function saveOnboardingAnswers(
   const parsed = parseOnboardingAnswers(answers)
   if ('error' in parsed) return parsed
 
-  const { error } = await supabase
-    .from('profiles')
-    .update({ ...parsed.update, updated_at: new Date().toISOString() })
-    .eq('id', user.id)
+  if (parsed.name) {
+    const result = await saveStudentName(supabase, user.id, parsed.name)
+    if (result.error) return result
+  }
 
-  if (error) {
-    console.error('Error saving onboarding answers:', error)
-    return { error: "We couldn't save that. Please try again." }
+  if (Object.keys(parsed.update).length > 0) {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ ...parsed.update, updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+
+    if (error) {
+      console.error('Error saving onboarding answers:', error)
+      return { error: "We couldn't save that. Please try again." }
+    }
   }
 
   revalidatePath('/', 'layout') // Refresh the name and picture in the header

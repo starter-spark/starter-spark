@@ -5,6 +5,7 @@ const COURSE_ID = '11111111-1111-4111-8111-111111111111'
 const PROFILE_COLUMNS = new Set(['id', 'email', 'full_name'])
 
 let fullName: string | null = null
+let metadata: Record<string, unknown> = {}
 let drawn: { text: string; font: string }[] = []
 
 function resultFor(table: string, columns: string) {
@@ -87,7 +88,13 @@ vi.mock('@/lib/supabase/server', () => ({
       auth: {
         getUser: () =>
           Promise.resolve({
-            data: { user: { id: 'u1', email: 'student27@example.com' } },
+            data: {
+              user: {
+                id: 'u1',
+                email: 'student27@example.com',
+                user_metadata: metadata,
+              },
+            },
           }),
       },
       from: query,
@@ -109,6 +116,15 @@ async function certificateLines() {
 describe('course certificate', () => {
   beforeEach(() => {
     fullName = null
+    metadata = {}
+  })
+
+  it('prints the private full name, not the short public one', async () => {
+    fullName = 'Leilani P.'
+    metadata = { first_name: 'Leilani', last_name: 'Park' }
+    const lines = (await certificateLines()).map((line) => line.text)
+    expect(lines).toContain('Leilani Park')
+    expect(lines).not.toContain('Leilani P.')
   })
 
   it('prints the name saved on the profile instead of the email name', async () => {

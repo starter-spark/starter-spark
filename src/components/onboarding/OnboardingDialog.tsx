@@ -19,10 +19,14 @@ import { UserAvatar } from '@/components/ui/user-avatar'
 import {
   isQuietPath,
   isSnoozed,
-  MAX_NAME_LENGTH,
   type OnboardingAnswers,
   type SkillLevel,
 } from '@/lib/onboarding'
+import {
+  MAX_NAME_PART_LENGTH,
+  parseStudentName,
+  publicName,
+} from '@/lib/student-name'
 import { saveOnboardingAnswers } from './actions'
 
 interface OnboardingDialogProps {
@@ -35,9 +39,9 @@ type Step = 'name' | 'picture' | 'experience' | 'kit' | 'tour'
 const AVATAR_COUNT = 8
 
 const EXPERIENCE_OPTIONS: { value: SkillLevel; label: string }[] = [
-  { value: 'beginner', label: 'This is my first robot' },
-  { value: 'intermediate', label: "I've built or coded a few things" },
-  { value: 'advanced', label: 'I build and code all the time' },
+  { value: 'beginner', label: 'None yet' },
+  { value: 'intermediate', label: 'A little, like Scratch or a class' },
+  { value: 'advanced', label: 'A lot, I write my own programs' },
 ]
 
 const TOUR = [
@@ -91,7 +95,8 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
   ])
   const [status, setStatus] = useState<'waiting' | 'open' | 'closed'>('waiting')
   const [stepIndex, setStepIndex] = useState(0)
-  const [name, setName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   // Also fixed: saving a picture changes user.avatar_seed.
   const [avatarSeeds] = useState(() => {
     const variants = Array.from(
@@ -159,13 +164,15 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
     }
   }
 
+  const parsedName = parseStudentName(firstName, lastName)
+
   const handleNext = () => {
     if (step === 'name') {
-      if (!name.trim()) {
-        setError('Please type your name.')
+      if ('error' in parsedName) {
+        setError(parsedName.error)
         return
       }
-      void save({ fullName: name })
+      void save({ name: parsedName.name })
     } else if (step === 'picture') {
       void save({ avatarSeed })
     } else if (step === 'experience') {
@@ -181,8 +188,6 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
     }
   }
 
-  const firstName = name.trim().split(/\s+/)[0]
-
   // eslint-disable-next-line security/detect-object-injection -- typed key
   const heading = {
     name: {
@@ -190,11 +195,11 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
       description: "Let's get you set up. What's your name?",
     },
     picture: {
-      title: `Nice to meet you, ${firstName}!`,
+      title: `Nice to meet you, ${firstName.trim()}!`,
       description: 'Pick a picture for your profile.',
     },
     experience: {
-      title: 'Have you built a robot before?',
+      title: 'How much coding have you done?',
       description: 'Any answer is fine. Everyone starts somewhere.',
     },
     kit: {
@@ -202,7 +207,7 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
       description: 'Type the code from your card to unlock its lessons.',
     },
     tour: {
-      title: `You're all set, ${firstName}!`,
+      title: `You're all set, ${firstName.trim()}!`,
       description: "Here's where to find things.",
     },
   }[step]
@@ -268,32 +273,60 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
         >
           {step === 'name' && (
             <div>
-              <Label
-                htmlFor="onboarding-name"
-                className="mb-2 font-mono text-slate-700"
-              >
-                Your name
-              </Label>
-              <Input
-                id="onboarding-name"
-                autoComplete="name"
-                placeholder="First and last name"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value)
-                }}
-                className="bg-slate-50 border-slate-200 focus:border-cyan-700"
-                maxLength={MAX_NAME_LENGTH}
-                disabled={isSaving}
-                aria-invalid={!!error}
-                aria-describedby="onboarding-name-help"
-              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label
+                    htmlFor="onboarding-first-name"
+                    className="mb-2 font-mono text-slate-700"
+                  >
+                    First name
+                  </Label>
+                  <Input
+                    id="onboarding-first-name"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => {
+                      setFirstName(e.target.value)
+                    }}
+                    className="bg-slate-50 border-slate-200 focus:border-cyan-700"
+                    maxLength={MAX_NAME_PART_LENGTH}
+                    disabled={isSaving}
+                    aria-invalid={!!error && !firstName.trim()}
+                    aria-describedby="onboarding-name-help"
+                  />
+                </div>
+                <div>
+                  <Label
+                    htmlFor="onboarding-last-name"
+                    className="mb-2 font-mono text-slate-700"
+                  >
+                    Last name
+                  </Label>
+                  <Input
+                    id="onboarding-last-name"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(e) => {
+                      setLastName(e.target.value)
+                    }}
+                    className="bg-slate-50 border-slate-200 focus:border-cyan-700"
+                    maxLength={MAX_NAME_PART_LENGTH}
+                    disabled={isSaving}
+                    aria-invalid={!!error && !lastName.trim()}
+                    aria-describedby="onboarding-name-help"
+                  />
+                </div>
+              </div>
               <p
                 id="onboarding-name-help"
-                className="mt-2 text-sm text-slate-600"
+                className="mt-3 text-sm text-slate-600 break-words"
               >
-                We print this on your course certificates. Other people will
-                also see it on your forum posts.
+                Your full name goes on your course certificates. On the forum,
+                people only see{' '}
+                {'name' in parsedName
+                  ? publicName(parsedName.name)
+                  : 'your first name and last initial'}
+                {'name' in parsedName ? '' : '.'}
               </p>
             </div>
           )}
@@ -317,7 +350,11 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
                     className="sr-only"
                   />
                   <UserAvatar
-                    user={{ id: user.id, full_name: name, avatar_seed: seed }}
+                    user={{
+                      id: user.id,
+                      full_name: firstName,
+                      avatar_seed: seed,
+                    }}
                     size="xl"
                     className="aspect-square h-auto w-full max-w-16"
                   />

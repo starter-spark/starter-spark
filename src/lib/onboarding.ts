@@ -1,7 +1,8 @@
+import { parseStudentName, type StudentName } from '@/lib/student-name'
+
 export const SKILL_LEVELS = ['beginner', 'intermediate', 'advanced'] as const
 export type SkillLevel = (typeof SKILL_LEVELS)[number]
 
-export const MAX_NAME_LENGTH = 100
 const MAX_AVATAR_SEED_LENGTH = 100
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -9,13 +10,12 @@ const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 const QUIET_PATHS = ['/cart', '/checkout', '/claim', '/login']
 
 export interface OnboardingAnswers {
-  fullName?: string
+  name?: StudentName
   avatarSeed?: string
   skillLevel?: SkillLevel
 }
 
 interface ProfileUpdate {
-  full_name?: string
   avatar_seed?: string
   skill_level?: SkillLevel
 }
@@ -35,21 +35,20 @@ export function isSnoozed(snoozedAt: string | null, now: number): boolean {
 /** Checks one step's answers. The input comes from the browser. */
 export function parseOnboardingAnswers(
   input: unknown,
-): { update: ProfileUpdate } | { error: string } {
+): { name?: StudentName; update: ProfileUpdate } | { error: string } {
   if (typeof input !== 'object' || input === null) {
     return { error: 'Something went wrong. Please try again.' }
   }
 
-  const { fullName, avatarSeed, skillLevel } = input as Record<string, unknown>
+  const { name, avatarSeed, skillLevel } = input as Record<string, unknown>
   const update: ProfileUpdate = {}
 
-  if (fullName !== undefined) {
-    const name = typeof fullName === 'string' ? fullName.trim() : ''
-    if (!name) return { error: 'Please type your name.' }
-    if (name.length > MAX_NAME_LENGTH) {
-      return { error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` }
-    }
-    update.full_name = name
+  let studentName: StudentName | undefined
+  if (name !== undefined) {
+    const parts = (name ?? {}) as Record<string, unknown>
+    const parsed = parseStudentName(parts.firstName, parts.lastName)
+    if ('error' in parsed) return parsed
+    studentName = parsed.name
   }
 
   if (avatarSeed !== undefined) {
@@ -69,9 +68,9 @@ export function parseOnboardingAnswers(
     update.skill_level = level
   }
 
-  if (Object.keys(update).length === 0) {
+  if (!studentName && Object.keys(update).length === 0) {
     return { error: 'Something went wrong. Please try again.' }
   }
 
-  return { update }
+  return studentName ? { name: studentName, update } : { update }
 }

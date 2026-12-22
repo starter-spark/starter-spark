@@ -3,9 +3,11 @@ import { isQuietPath, isSnoozed, parseOnboardingAnswers } from './onboarding'
 
 describe('parseOnboardingAnswers', () => {
   it('trims the name', () => {
-    expect(parseOnboardingAnswers({ fullName: '  Leilani Park ' })).toEqual({
-      update: { full_name: 'Leilani Park' },
-    })
+    expect(
+      parseOnboardingAnswers({
+        name: { firstName: ' Leilani ', lastName: 'Park ' },
+      }),
+    ).toEqual({ name: { firstName: 'Leilani', lastName: 'Park' }, update: {} })
   })
 
   it('only returns the fields that were answered', () => {
@@ -21,8 +23,9 @@ describe('parseOnboardingAnswers', () => {
     null,
     'name',
     {},
-    { fullName: '   ' },
-    { fullName: 'a'.repeat(101) },
+    { name: null },
+    { name: 'Leilani' },
+    { name: { firstName: 'Leilani' } },
     { avatarSeed: '' },
     { skillLevel: 'admin' },
     { role: 'admin' },
@@ -32,8 +35,8 @@ describe('parseOnboardingAnswers', () => {
 
   it('never passes other columns through', () => {
     expect(
-      parseOnboardingAnswers({ fullName: 'Leilani', role: 'admin' }),
-    ).toEqual({ update: { full_name: 'Leilani' } })
+      parseOnboardingAnswers({ skillLevel: 'beginner', role: 'admin' }),
+    ).toEqual({ update: { skill_level: 'beginner' } })
   })
 })
 

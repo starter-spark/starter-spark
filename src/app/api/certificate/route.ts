@@ -5,6 +5,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { jsPDF } from 'jspdf'
 import { isUuid } from '@/lib/uuid'
 import { rateLimit } from '@/lib/rate-limit'
+import { savedStudentName } from '@/lib/student-name'
 import { formatDate } from '@/lib/utils'
 
 // jsPDF's built-in fonts can't print the ʻokina or kahakō in Hawaiian names.
@@ -142,7 +143,10 @@ export async function GET(request: NextRequest) {
     console.error('Failed to fetch profile name for certificate:', profileError)
   }
 
+  // The profile name is the short public one, so prefer the private full name.
+  const savedName = savedStudentName(user.user_metadata)
   const userName =
+    (savedName && `${savedName.firstName} ${savedName.lastName}`) ||
     profile?.full_name?.trim().normalize('NFC') ||
     user.email?.split('@')[0] ||
     'Learner'
