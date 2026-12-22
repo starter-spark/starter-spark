@@ -40,8 +40,8 @@ const AVATAR_COUNT = 8
 
 const EXPERIENCE_OPTIONS: { value: SkillLevel; label: string }[] = [
   { value: 'beginner', label: 'None yet' },
-  { value: 'intermediate', label: 'A little, like Scratch or a class' },
-  { value: 'advanced', label: 'A lot, I write my own programs' },
+  { value: 'intermediate', label: 'A little, like LEGO or craft kits' },
+  { value: 'advanced', label: "A lot, I'm always building something" },
 ]
 
 const TOUR = [
@@ -199,7 +199,7 @@ export function OnboardingDialog({ user, ownsKit }: OnboardingDialogProps) {
       description: 'Pick a picture for your profile.',
     },
     experience: {
-      title: 'How much coding have you done?',
+      title: 'How much tinkering have you done?',
       description: 'Any answer is fine. Everyone starts somewhere.',
     },
     kit: {
