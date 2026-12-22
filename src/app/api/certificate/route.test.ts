@@ -5,6 +5,7 @@ const COURSE_ID = '11111111-1111-4111-8111-111111111111'
 const PROFILE_COLUMNS = new Set(['id', 'email', 'full_name'])
 
 let fullName: string | null = null
+let drawn: { text: string; font: string }[] = []
 
 function resultFor(table: string, columns: string) {
   switch (table) {
@@ -63,6 +64,22 @@ function query(table: string) {
   return builder
 }
 
+// Record what is written to the PDF, since embedded fonts store glyph ids.
+vi.mock('jspdf', async (importOriginal) => {
+  const original = await importOriginal<typeof import('jspdf')>()
+  return {
+    ...original,
+    jsPDF: function (options: import('jspdf').jsPDFOptions) {
+      const doc = new original.jsPDF(options)
+      const draw = doc.text.bind(doc)
+      doc.text = (...args) => {
+        drawn.push({ text: String(args[0]), font: doc.getFont().fontName })
+        return draw(...args)
+      }
+      return doc
+    },
+  }
+})
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: () => Promise.resolve(null) }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () =>
@@ -79,12 +96,14 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { GET } from './route'
 
-async function certificateText() {
+async function certificateLines() {
+  drawn = []
   const response = await GET(
     new NextRequest(`http://localhost/api/certificate?courseId=${COURSE_ID}`),
   )
   expect(response.status).toBe(200)
-  return Buffer.from(await response.arrayBuffer()).toString('latin1')
+  expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0)
+  return drawn
 }
 
 describe('course certificate', () => {
@@ -94,16 +113,27 @@ describe('course certificate', () => {
 
   it('prints the name saved on the profile instead of the email name', async () => {
     fullName = ' Leilani Park '
-    const text = await certificateText()
-    expect(text).toContain('(Leilani Park)')
-    expect(text).not.toContain('student27')
+    const lines = (await certificateLines()).map((line) => line.text)
+    expect(lines).toContain('Leilani Park')
+    expect(lines).not.toContain('student27')
+  })
+
+  it('prints Hawaiian names in the embedded font', async () => {
+    // Typed with combining marks, as some keyboards do.
+    fullName = 'Kāneʻohe'.normalize('NFD')
+    expect(await certificateLines()).toContainEqual({
+      text: 'Kāneʻohe',
+      font: 'LiberationSans',
+    })
   })
 
   it('falls back to the email name when no name is saved', async () => {
-    expect(await certificateText()).toContain('(student27)')
+    const lines = (await certificateLines()).map((line) => line.text)
+    expect(lines).toContain('student27')
   })
 
   it('has no charity line', async () => {
-    expect(await certificateText()).not.toContain('of every purchase')
+    const lines = (await certificateLines()).map((line) => line.text)
+    expect(lines.join(' ')).not.toContain('of every purchase')
   })
 })

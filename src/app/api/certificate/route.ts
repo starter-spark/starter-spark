@@ -1,9 +1,15 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { createClient } from '@/lib/supabase/server'
 import { type NextRequest, NextResponse } from 'next/server'
 import { jsPDF } from 'jspdf'
 import { isUuid } from '@/lib/uuid'
 import { rateLimit } from '@/lib/rate-limit'
 import { formatDate } from '@/lib/utils'
+
+// jsPDF's built-in fonts can't print the ʻokina or kahakō in Hawaiian names.
+const NAME_FONT = 'LiberationSans'
+const NAME_FONT_FILE = 'LiberationSans-Bold.ttf'
 
 export async function GET(request: NextRequest) {
   const rateLimitResponse = await rateLimit(request, 'certificate')
@@ -137,7 +143,17 @@ export async function GET(request: NextRequest) {
   }
 
   const userName =
-    profile?.full_name?.trim() || user.email?.split('@')[0] || 'Learner'
+    profile?.full_name?.trim().normalize('NFC') ||
+    user.email?.split('@')[0] ||
+    'Learner'
+
+  const nameFont = await readFile(
+    path.join(
+      process.cwd(),
+      'src/app/api/certificate/fonts/LiberationSans-Bold.ttf',
+    ),
+    'base64',
+  )
 
   // Generate certificate PDF
   const doc = new jsPDF({
@@ -145,6 +161,8 @@ export async function GET(request: NextRequest) {
     unit: 'mm',
     format: 'a4',
   })
+  doc.addFileToVFS(NAME_FONT_FILE, nameFont)
+  doc.addFont(NAME_FONT_FILE, NAME_FONT, 'bold')
 
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -185,7 +203,7 @@ export async function GET(request: NextRequest) {
   doc.text('This certifies that', pageWidth / 2, 80, { align: 'center' })
 
   // User name
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(NAME_FONT, 'bold')
   doc.setFontSize(28)
   doc.setTextColor(15, 23, 42)
   doc.text(userName, pageWidth / 2, 95, { align: 'center' })
