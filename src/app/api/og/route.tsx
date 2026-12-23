@@ -1,8 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { type NextRequest } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
-
-export const runtime = 'edge'
 
 // OG Image dimensions
 const size = {
@@ -75,20 +75,32 @@ function sanitizeOgImageUrl(value: string | null): string | null {
   return url.toString()
 }
 
-// Fetch font with timeout and error handling
-async function fetchFont(url: string, timeoutMs = 5000): Promise<ArrayBuffer> {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+// Fonts and logo ship with the site, so a card never depends on another server.
+const FONT_DIR = 'src/app/api/og/fonts'
 
-  try {
-    const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) {
-      throw new Error(`Font fetch failed: ${response.status}`)
-    }
-    return await response.arrayBuffer()
-  } finally {
-    clearTimeout(timeoutId)
+async function loadAssets() {
+  const [regular, bold, logo] = await Promise.all([
+    readFile(join(process.cwd(), FONT_DIR, 'Geist-Regular.ttf')),
+    readFile(join(process.cwd(), FONT_DIR, 'Geist-Bold.ttf')),
+    readFile(join(process.cwd(), 'public/logo-mark.png')),
+  ])
+  return {
+    regular,
+    bold,
+    logo: `data:image/png;base64,${logo.toString('base64')}`,
   }
+}
+
+// Cut at a word so a long description never ends mid-word.
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text
+  return `${text.slice(0, max).replace(/\W+\w*$/, '')}...`
+}
+
+function titleSize(title: string, hasImage: boolean): number {
+  if (title.length > 70) return hasImage ? 44 : 60
+  if (title.length > 32) return hasImage ? 56 : 76
+  return hasImage ? 72 : 96
 }
 
 export async function GET(request: NextRequest) {
@@ -96,300 +108,97 @@ export async function GET(request: NextRequest) {
   if (rateLimitResponse) return rateLimitResponse
 
   const { searchParams } = request.nextUrl
-
-  // Get dynamic content from query params
   const title = (searchParams.get('title') || 'StarterSpark').slice(0, 140)
-  const subtitle = (
-    searchParams.get('subtitle') || 'Open Source Robotics Kits'
-  ).slice(0, 240)
-  const type = searchParams.get('type') || 'default' // default, product, event, post
+  const subtitle = (searchParams.get('subtitle') || '').slice(0, 240)
   const imageUrl = sanitizeOgImageUrl(searchParams.get('image')) // Optional product/event image
 
-  // Load fonts with error handling
-  const fontOrigin = 'https://fonts.gstatic.com'
-  const geistMonoFile = ['X7nN4b87', 'HvSqjb_W', 'IjL4c1vkAQ', '.woff2'].join(
-    '',
-  )
-  const geistSansFile = ['X7ni4bMx', 'S0VlCqOW', 'fSU', '.woff2'].join('')
-
-  let geistMono: ArrayBuffer
-  let geistSans: ArrayBuffer
-
   try {
-    ;[geistMono, geistSans] = await Promise.all([
-      fetchFont(
-        new URL(['s', 'geistmono', 'v1', geistMonoFile].join('/'), fontOrigin).toString(),
-      ),
-      fetchFont(
-        new URL(['s', 'geist', 'v1', geistSansFile].join('/'), fontOrigin).toString(),
-      ),
-    ])
-  } catch {
-    // Font fetch failed - return a simple error response instead of crashing
-    return new Response('Failed to load fonts for OG image', {
-      status: 503,
-      headers: { 'Retry-After': '60' },
-    })
-  }
+    const { regular, bold, logo } = await loadAssets()
 
-  // Wrap ImageResponse in try-catch to handle generation errors gracefully
-  // This prevents "failed to pipe response" errors when the connection closes
-  try {
     return new ImageResponse(
-    <div
-      style={{
-        height: '100%',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: '#F8FAFC',
-        position: 'relative',
-      }}
-    >
-      {/* Grid pattern background */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
-          backgroundSize: '32px 32px',
-        }}
-      />
-
-      {/* Content container */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'row',
           height: '100%',
           width: '100%',
-          padding: '48px',
-          position: 'relative',
+          display: 'flex',
+          backgroundColor: 'white',
+          color: '#0B1B3A',
+          fontFamily: 'Geist',
         }}
       >
-        {/* Left (text) */}
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
             flex: 1,
-            paddingRight: imageUrl ? '32px' : '0',
+            padding: '56px 48px 60px 64px',
           }}
         >
-          {/* Top section */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* Type badge */}
-            {type !== 'default' && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  marginBottom: '16px',
-                }}
-              >
-                <span
-                  style={{
-                    backgroundColor:
-                      type === 'product'
-                        ? '#0E7490'
-                        : type === 'event'
-                          ? '#F59E0B'
-                          : '#06B6D4',
-                    color: 'white',
-                    padding: '6px 16px',
-                    borderRadius: '9999px',
-                    fontSize: '18px',
-                    fontFamily: 'Geist Mono',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  {type === 'product'
-                    ? 'Product'
-                    : type === 'event'
-                      ? 'Event'
-                      : 'Community'}
-                </span>
-              </div>
-            )}
-
-            {/* Title */}
-            <h1
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logo} alt="" width={84} height={84} />
+            <span
               style={{
-                fontSize: title.length > 40 ? '48px' : '64px',
-                fontFamily: 'Geist Mono',
-                fontWeight: 600,
-                color: '#0F172A',
-                lineHeight: 1.1,
-                margin: 0,
-                maxWidth: imageUrl ? '600px' : '100%',
+                marginLeft: '16px',
+                fontSize: '42px',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              StarterSpark
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div
+              style={{
+                display: 'flex',
+                fontSize: `${titleSize(title, Boolean(imageUrl))}px`,
+                fontWeight: 700,
+                letterSpacing: '-0.04em',
+                lineHeight: 1.05,
               }}
             >
               {title}
-            </h1>
-
-            {/* Subtitle */}
-            {subtitle && (
-              <p
+            </div>
+            {/* The product photo says more than a description at phone size */}
+            {subtitle && !imageUrl && (
+              <div
                 style={{
-                  fontSize: '24px',
-                  fontFamily: 'Geist Sans',
+                  display: 'flex',
+                  marginTop: '24px',
+                  fontSize: '34px',
+                  lineHeight: 1.35,
                   color: '#475569',
-                  marginTop: '16px',
-                  maxWidth: imageUrl ? '550px' : '100%',
-                  lineHeight: 1.4,
                 }}
               >
-                {subtitle.length > 120
-                  ? subtitle.slice(0, 120) + '...'
-                  : subtitle}
-              </p>
+                {shorten(subtitle, 120)}
+              </div>
             )}
-          </div>
-
-          {/* Bottom (brand) */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '16px',
-            }}
-          >
-            {/* Logo placeholder (cyan square, S) */}
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                backgroundColor: '#0E7490',
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <span
-                style={{
-                  color: 'white',
-                  fontSize: '28px',
-                  fontFamily: 'Geist Mono',
-                  fontWeight: 700,
-                }}
-              >
-                S
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span
-                style={{
-                  fontSize: '24px',
-                  fontFamily: 'Geist Mono',
-                  fontWeight: 600,
-                  color: '#0F172A',
-                }}
-              >
-                StarterSpark
-              </span>
-              <span
-                style={{
-                  fontSize: '14px',
-                  fontFamily: 'Geist Sans',
-                  color: '#64748B',
-                }}
-              >
-                starterspark.org
-              </span>
-            </div>
           </div>
         </div>
 
-        {/* Right (image, optional) */}
         {imageUrl && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '450px',
-              height: '100%',
-            }}
-          >
-            <div
-              style={{
-                width: '400px',
-                height: '400px',
-                borderRadius: '16px',
-                backgroundColor: 'white',
-                border: '2px solid #E2E8F0',
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt=""
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                }}
-              />
-            </div>
-          </div>
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt=""
+            width={630}
+            height={630}
+            style={{ objectFit: 'cover' }}
+          />
         )}
-      </div>
-
-      {/* Charity banner at bottom */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '48px',
-          backgroundColor: '#0E7490',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <span
-          style={{
-            color: 'white',
-            fontSize: '16px',
-            fontFamily: 'Geist Sans',
-          }}
-        >
-          67% of profits donated to local STEM charities in Hawaii
-        </span>
-      </div>
-    </div>,
-    {
-      ...size,
-      fonts: [
-        {
-          name: 'Geist Mono',
-          data: geistMono,
-          style: 'normal',
-          weight: 600,
-        },
-        {
-          name: 'Geist Sans',
-          data: geistSans,
-          style: 'normal',
-          weight: 400,
-        },
-      ],
-    },
-  )
+      </div>,
+      {
+        ...size,
+        fonts: [
+          { name: 'Geist', data: regular, style: 'normal', weight: 400 },
+          { name: 'Geist', data: bold, style: 'normal', weight: 700 },
+        ],
+      },
+    )
   } catch {
-    // Image generation failed - return a simple error response
-    return new Response('Failed to generate OG image', {
-      status: 500,
-    })
+    return new Response('Failed to generate OG image', { status: 500 })
   }
 }

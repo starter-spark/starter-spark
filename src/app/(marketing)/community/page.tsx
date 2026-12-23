@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     images: [
       {
-        url: `/api/og?title=${encodeURIComponent('The Lab')}&subtitle=${encodeURIComponent(pageDescription)}&type=post`,
+        url: `/api/og?title=${encodeURIComponent('The Lab')}&subtitle=${encodeURIComponent(pageDescription)}`,
         width: 1200,
         height: 630,
         alt: pageTitle,
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     title: pageTitle,
     description: pageDescription,
     images: [
-      `/api/og?title=${encodeURIComponent('The Lab')}&subtitle=${encodeURIComponent(pageDescription)}&type=post`,
+      `/api/og?title=${encodeURIComponent('The Lab')}&subtitle=${encodeURIComponent(pageDescription)}`,
     ],
   },
 }
