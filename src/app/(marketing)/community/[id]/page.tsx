@@ -44,7 +44,6 @@ export async function generateMetadata({
   const ogParams = new URLSearchParams({
     title,
     subtitle: 'Community Question in The Lab',
-    type: 'post',
   })
   const ogImageUrl = `/api/og?${ogParams.toString()}`
 
