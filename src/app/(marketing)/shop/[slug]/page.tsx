@@ -108,7 +108,6 @@ export async function generateMetadata({
   const ogParams = new URLSearchParams({
     title,
     subtitle: description,
-    type: 'product',
   })
   if (primaryImage) {
     ogParams.set('image', primaryImage)

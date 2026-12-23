@@ -1,10 +1,16 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { createClient } from '@/lib/supabase/server'
 import { type NextRequest, NextResponse } from 'next/server'
 import { jsPDF } from 'jspdf'
-import { getContent } from '@/lib/content'
 import { isUuid } from '@/lib/uuid'
 import { rateLimit } from '@/lib/rate-limit'
+import { savedStudentName } from '@/lib/student-name'
 import { formatDate } from '@/lib/utils'
+
+// jsPDF's built-in fonts can't print the ʻokina or kahakō in Hawaiian names.
+const NAME_FONT = 'LiberationSans'
+const NAME_FONT_FILE = 'LiberationSans-Bold.ttf'
 
 export async function GET(request: NextRequest) {
   const rateLimitResponse = await rateLimit(request, 'certificate')
@@ -127,21 +133,31 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b - a)[0]
 
   // Get user profile for name
-  const { data: profileData } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('display_name, full_name')
+    .select('full_name')
     .eq('id', user.id)
     .maybeSingle()
 
-  const profile = profileData as {
-    display_name: string | null
-    full_name: string | null
-  } | null
+  if (profileError) {
+    console.error('Failed to fetch profile name for certificate:', profileError)
+  }
+
+  // The profile name is the short public one, so prefer the private full name.
+  const savedName = savedStudentName(user.user_metadata)
   const userName =
-    profile?.full_name ||
-    profile?.display_name ||
+    (savedName && `${savedName.firstName} ${savedName.lastName}`) ||
+    profile?.full_name?.trim().normalize('NFC') ||
     user.email?.split('@')[0] ||
     'Learner'
+
+  const nameFont = await readFile(
+    path.join(
+      process.cwd(),
+      'src/app/api/certificate/fonts/LiberationSans-Bold.ttf',
+    ),
+    'base64',
+  )
 
   // Generate certificate PDF
   const doc = new jsPDF({
@@ -149,6 +165,8 @@ export async function GET(request: NextRequest) {
     unit: 'mm',
     format: 'a4',
   })
+  doc.addFileToVFS(NAME_FONT_FILE, nameFont)
+  doc.addFont(NAME_FONT_FILE, NAME_FONT, 'bold')
 
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -189,7 +207,7 @@ export async function GET(request: NextRequest) {
   doc.text('This certifies that', pageWidth / 2, 80, { align: 'center' })
 
   // User name
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(NAME_FONT, 'bold')
   doc.setFontSize(28)
   doc.setTextColor(15, 23, 42)
   doc.text(userName, pageWidth / 2, 95, { align: 'center' })
@@ -224,17 +242,6 @@ export async function GET(request: NextRequest) {
   const completionDate = formatDate(completionTimestamp ?? Date.now())
   doc.setFontSize(12)
   doc.text(`Completed on ${completionDate}`, pageWidth / 2, 155, {
-    align: 'center',
-  })
-
-  // Footer (charity content)
-  const charityMessage = await getContent(
-    'global.charity.full',
-    '67% of every purchase supports Hawaii youth robotics education',
-  )
-  doc.setFontSize(9)
-  doc.setTextColor(148, 163, 184) // Slate 400
-  doc.text(charityMessage, pageWidth / 2, pageHeight - 20, {
     align: 'center',
   })
 
